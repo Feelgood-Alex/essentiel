@@ -1,0 +1,251 @@
+// Feel Good Essentiel : écrans, verrou, sauvegarde. Les données vivent dans le coffre chiffré (vault.js).
+const $ = (s) => document.querySelector(s);
+const app = $("#app"), gate = $("#gate"), cover = $("#cover");
+const V = FGE_VAULT;
+let view = "jour", D = null; // D = données déchiffrées, seulement quand l'appli est ouverte
+
+/* ---------- Thème (non sensible : localStorage) ---------- */
+function setTheme(id) {
+  const t = THEMES.find((x) => x.id === id) || THEMES[0];
+  document.body.dataset.theme = t.id; $("#meta-theme").content = t.bg;
+  try { localStorage.setItem("fge-theme", t.id); } catch (e) {}
+}
+try { setTheme(localStorage.getItem("fge-theme") || "aube"); } catch (e) { setTheme("aube"); }
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const persist = () => V.save();
+
+/* ---------- Écrans plein cadre ---------- */
+function show(html) { gate.innerHTML = `<div class="screen">${html}</div>`; gate.hidden = false; document.body.classList.add("gated"); gate.scrollTop = 0; }
+function hideGate() { gate.hidden = true; gate.innerHTML = ""; document.body.classList.remove("gated"); }
+function ask(html, buttons) { // écran avec boutons -> promesse de l'id du bouton cliqué
+  return new Promise((res) => {
+    show(html + `<div class="grow"></div>` + buttons.map((b) => `<button class="${b.link ? "link" : "btn"} ${b.cls || ""}" data-id="${b.id}">${b.label}</button>`).join(""));
+    gate.querySelectorAll("[data-id]").forEach((el) => (el.onclick = () => res(el.dataset.id)));
+  });
+}
+const sunHead = `<div class="sun"></div>`;
+
+/* Clavier à chiffres. validate(pin) -> null si ok, sinon message. */
+function pinScreen({ title, sub = "", validate, cancel, forgot }) {
+  return new Promise((res) => {
+    let v = "", busy = false;
+    show(`${sunHead}<h1>${title}</h1><p>${sub}</p><div class="dots" id="dots">${"<i></i>".repeat(6)}</div><p class="msg" id="msg"></p>
+      <div class="pad">${[1,2,3,4,5,6,7,8,9].map((n) => `<button data-n="${n}">${n}</button>`).join("")}<button class="blank"></button><button data-n="0">0</button><button data-del aria-label="Effacer">⌫</button></div>
+      <div class="grow"></div>${forgot ? `<button class="link" id="b-forgot">Code oublié ?</button>` : ""}${cancel ? `<button class="link" id="b-cancel">${cancel}</button>` : ""}`);
+    const dots = () => gate.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", i < v.length));
+    const msg = (t) => ($("#msg").textContent = t);
+    async function press(n) {
+      if (busy || v.length >= 6) return; v += n; dots(); msg("");
+      if (v.length < 6) return;
+      busy = true; msg("…");
+      const err = validate ? await validate(v) : null;
+      if (!err) return res({ pin: v });
+      $("#dots").classList.add("err"); setTimeout(() => $("#dots") && $("#dots").classList.remove("err"), 400);
+      msg(err); v = ""; dots(); busy = false;
+    }
+    gate.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => press(b.dataset.n)));
+    gate.querySelector("[data-del]").onclick = () => { if (!busy) { v = v.slice(0, -1); dots(); } };
+    if ($("#b-cancel")) $("#b-cancel").onclick = () => res({ cancel: true });
+    if ($("#b-forgot")) $("#b-forgot").onclick = () => res({ forgot: true });
+    window.onkeydown = (e) => { if (gate.hidden) { window.onkeydown = null; return; } if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace" && !busy) { v = v.slice(0, -1); dots(); } };
+  });
+}
+async function choosePin(title, cancel) { // demande deux fois le même code
+  for (;;) {
+    const a = await pinScreen({ title, sub: "6 chiffres, faciles à retenir pour toi.", cancel });
+    if (a.cancel) return null;
+    const b = await pinScreen({ title: "Une seconde fois", sub: "Pour être sûr de ne pas se tromper.", cancel: "Recommencer", validate: (p) => (p === a.pin ? null : "Ce n'est pas tout à fait le même. On réessaie.") });
+    if (!b.cancel) return a.pin;
+  }
+}
+function textScreen({ title, sub, placeholder, button, cancel, validate }) {
+  return new Promise((res) => {
+    show(`${sunHead}<h1>${title}</h1><p>${sub}</p><input class="field" id="tx" placeholder="${placeholder}" autocomplete="off" autocapitalize="characters" spellcheck="false"><p class="msg" id="msg"></p><div class="grow"></div>
+      <button class="btn" id="ok">${button}</button><button class="link" id="no">${cancel}</button>`);
+    $("#no").onclick = () => res(null);
+    $("#ok").onclick = async () => { const v = $("#tx").value.trim(); if (!v) return; $("#msg").textContent = "…"; const e = await validate(v); if (e) $("#msg").textContent = e; else res(v); };
+    $("#tx").onkeydown = (e) => { if (e.key === "Enter") $("#ok").click(); };
+  });
+}
+async function shareOrDownload(blob, name) {
+  const file = new File([blob], name, { type: "application/octet-stream" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return true; } catch (e) { if (e.name === "AbortError") return false; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true;
+}
+const pickFile = () => new Promise((res) => { const i = document.createElement("input"); i.type = "file"; i.onchange = () => res(i.files[0] || null); i.click(); });
+
+/* ---------- Première ouverture ---------- */
+async function accueil() {
+  const a = await ask(`${sunHead}<h1>Bienvenue</h1><p>Un espace calme pour voir ce que tu fais déjà, et garder ce qui compte.</p><p>Tout reste <b>sur ton téléphone</b>, chiffré. Personne d'autre que toi ne peut le lire.</p>`,
+    [{ id: "go", label: "Commencer" }, { id: "restore", label: "J'ai déjà une sauvegarde", link: true }]);
+  return a === "go" ? creation() : restauration(true);
+}
+async function creation() {
+  const a = await ask(`${sunHead}<h1>Un code pour t'ouvrir la porte ?</h1><p>Un code à 6 chiffres protège l'ouverture de l'appli : utile si quelqu'un regarde ton écran.</p><p>Tu pourras l'ajouter, le changer ou le retirer plus tard dans les réglages.</p>`,
+    [{ id: "pin", label: "Choisir un code" }, { id: "later", label: "Plus tard", link: true }]);
+  let pin = null;
+  if (a === "pin") { pin = await choosePin("Choisis ton code", "Annuler"); if (!pin) return creation(); }
+  const rec = await V.create(pin); D = V.getData();
+  await cleRecuperation(rec);
+  await choixSauvegarde();
+  hideGate(); ouvrir();
+}
+async function cleRecuperation(rec) {
+  for (;;) {
+    const a = await ask(`${sunHead}<h1>Ta clé de récupération</h1><p>C'est ton filet de sécurité : elle rouvre tes données si tu oublies ton code, et elle ouvre tes sauvegardes.</p><div class="reckey">${rec}</div>
+      <p>Note-la ailleurs que sur ce téléphone (carnet, gestionnaire de mots de passe). <b>Si tu perds le code et cette clé, personne ne peut récupérer tes données</b>, pas même moi.</p>`,
+      [{ id: "copy", label: "Copier la clé", cls: "ghost" }, { id: "ok", label: "Je l'ai gardée" }]);
+    if (a === "ok") return;
+    try { await navigator.clipboard.writeText(rec); } catch (e) {}
+  }
+}
+async function choixSauvegarde() {
+  await ask(`${sunHead}<h1>Tes sauvegardes</h1><p>Sans sauvegarde, perdre ou casser le téléphone fait perdre tes souvenirs. Une sauvegarde est un fichier chiffré que <b>tu</b> ranges où tu veux (iCloud Drive, Fichiers, ton Mac, Google Drive via l'app).</p>
+    <div class="choice sel"><b>Fichier que je range moi-même</b><small>Disponible maintenant. Un geste dans Réglages > Sauvegarde.</small></div>
+    <div class="choice" style="opacity:.55"><b>Connexion directe à Google Drive</b><small>Bientôt. Elle demandera de créer un accès gratuit chez Google.</small></div>
+    <p>Rien n'est envoyé nulle part sans que tu le décides. Tu choisiras quand faire ta première sauvegarde.</p>`, [{ id: "ok", label: "C'est noté" }]);
+}
+
+/* ---------- Restauration d'une sauvegarde ---------- */
+async function restauration(fresh) {
+  const file = await pickFile(); if (!file) return fresh ? accueil() : false;
+  const text = await file.text(); let parsed = null;
+  const key = await textScreen({ title: "Ta clé de récupération", sub: "Celle notée à la création, par groupes de 5 signes.", placeholder: "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX", button: "Ouvrir la sauvegarde", cancel: "Annuler",
+    validate: async (k) => { try { parsed = await V.readBackup(text, k); return null; } catch (e) { return e.code === "format" ? "Ce fichier ne semble pas être une sauvegarde Feel Good." : "Cette clé ne correspond pas. Vérifie les signes, sans te presser."; } } });
+  if (!key) return fresh ? accueil() : false;
+  if (!fresh) {
+    const a = await ask(`${sunHead}<h1>Remplacer tes données ?</h1><p>La sauvegarde (${parsed.d.items.length} lignes, ${parsed.d.moments.length} moments) va remplacer ce qui est dans l'appli en ce moment. Pense à faire une sauvegarde de l'état actuel avant, si tu veux le garder.</p>`,
+      [{ id: "ok", label: "Remplacer par la sauvegarde", cls: "danger-btn" }, { id: "no", label: "Annuler", link: true }]);
+    if (a !== "ok") return false;
+  }
+  const a = await ask(`${sunHead}<h1>Sauvegarde ouverte</h1><p>Veux-tu protéger l'appli avec un code sur cet appareil ?</p>`, [{ id: "pin", label: "Choisir un code" }, { id: "later", label: "Plus tard", link: true }]);
+  const pin = a === "pin" ? await choosePin("Choisis ton code", "Plus tard") : null;
+  await V.installBackup(parsed, pin); D = V.getData(); hideGate(); ouvrir(); return true;
+}
+
+/* ---------- Verrouillage ---------- */
+async function verrou() {
+  D = null; app.innerHTML = "";
+  for (;;) {
+    const r = await pinScreen({ title: "Bonjour", sub: "Entre ton code.", forgot: true,
+      validate: async (p) => { try { D = await V.unlockPin(p); return null; } catch (e) { return e.code === "wait" ? `Un petit moment avant de réessayer (${e.seconds} s).` : "Ce n'est pas le bon code. Pas de souci, réessaie."; } } });
+    if (r.pin) break;
+    if (r.forgot) {
+      const k = await textScreen({ title: "Code oublié ?", sub: "Pas de souci. Entre ta clé de récupération, tu choisiras ensuite un nouveau code.", placeholder: "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX", button: "Continuer", cancel: "Retour",
+        validate: async (k) => { try { D = await V.unlockRecovery(k); return null; } catch (e) { return "Cette clé ne correspond pas. Vérifie les signes, sans te presser."; } } });
+      if (!k) continue;
+      const pin = await choosePin("Nouveau code", null); await V.setPin(pin); break;
+    }
+  }
+  hideGate(); ouvrir();
+}
+function ouvrir() { view = "jour"; document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (!V.exists() || !V.hasPin()) return;
+  if (document.hidden) { hiddenAt = Date.now(); cover.hidden = false; V.flush(); if (V.settings().autoLock === "now" && V.unlocked()) { V.lock(); verrou(); } }
+  else {
+    cover.hidden = true;
+    const m = V.settings().autoLock;
+    if (V.unlocked() && m !== "never" && m !== "now" && Date.now() - hiddenAt > Number(m) * 60000) { V.lock(); verrou(); }
+  }
+});
+window.addEventListener("pagehide", () => V.flush());
+
+/* ---------- Pages ---------- */
+const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
+function ligne(i) {
+  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? "✓" : ""}</button><span class="label" data-t="${i.id}">${esc(i.text)}</span><button class="x" data-d="${i.id}" aria-label="Retirer">×</button></div>`;
+}
+function jour() {
+  const faits = D.items.filter((i) => i.done), reste = D.items.filter((i) => !i.done);
+  const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return `<div class="sun"></div><p class="date">${date}</p><h1>${bonjour()} 🙂</h1>
+  ${faits.length ? `<h2>Déjà fait</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
+  <h2>À ton rythme</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">Rien de prévu pour l'instant. Et c'est très bien comme ça.</p>`}</div>
+  <form class="add" id="f-add"><input id="in-add" placeholder="Ajouter quelque chose…" autocomplete="off"><button>＋</button></form>
+  <h2>Moments qui comptent</h2><div class="card">${D.moments.map((m) => `<div class="moment">${esc(m)}</div>`).join("") || `<p class="vide">Un petit moment agréable à garder ?</p>`}</div>
+  <form class="add" id="f-mom"><input id="in-mom" placeholder="Un bon moment aujourd'hui…" autocomplete="off"><button class="ghost">＋</button></form>`;
+}
+function reglages() {
+  const cur = document.body.dataset.theme, s = V.settings(), pin = V.hasPin();
+  const lb = s.lastBackup ? new Date(s.lastBackup).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "pas encore";
+  const al = s.autoLock;
+  return `<h1>Réglages</h1><h2>Apparence</h2><p class="note" style="margin-top:0">Choisis les couleurs qui te ressemblent. Tu peux changer quand tu veux.</p>
+  <div class="themes" style="margin-top:14px">${THEMES.map((t) => `<button class="theme ${t.id === cur ? "sel" : ""}" data-theme-id="${t.id}"><div class="sw" style="background:${t.bg}"><i style="background:${t.sun}"></i><b style="background:${t.accent}"></b></div><strong>${t.nom}</strong><small>${t.desc}</small></button>`).join("")}</div>
+  <h2>Verrouillage</h2><div class="card">
+    <button class="setrow" data-a="pin"><span>Code<br><small>${pin ? "Activé" : "Pas de code : l'appli s'ouvre directement"}</small></span><span>${pin ? "Changer" : "Ajouter"}</span></button>
+    ${pin ? `<div class="setrow"><span>Se verrouiller</span><select data-a="auto">${[["now", "En quittant l'appli"], ["1", "Après 1 minute"], ["5", "Après 5 minutes"], ["never", "Jamais"]].map(([v, l]) => `<option value="${v}" ${v === al ? "selected" : ""}>${l}</option>`).join("")}</select></div><button class="setrow" data-a="nopin"><span>Retirer le code</span></button>` : ""}
+    <button class="setrow" data-a="rec"><span>Ma clé de récupération<br><small>La revoir ou la recopier</small></span><span>Voir</span></button></div>
+  <h2>Sauvegarde</h2><div class="card">
+    <div class="setrow"><span>Dernière sauvegarde<br><small>${lb}</small></span></div>
+    <button class="setrow" data-a="export"><span>Faire une sauvegarde<br><small>Un fichier chiffré à ranger où tu veux</small></span><span>→</span></button>
+    <button class="setrow" data-a="import"><span>Restaurer une sauvegarde</span><span>→</span></button></div>
+  <p class="note">Sans sauvegarde, perdre le téléphone fait perdre les données. Le fichier s'ouvre seulement avec ta clé de récupération.</p>
+  <h2>Mes données</h2><div class="card"><button class="setrow danger" data-a="wipe"><span>Effacer toutes mes données</span></button></div>`;
+}
+function bientot(nom) { return `<div class="sun"></div><h1>${nom}</h1><p class="vide">Cette page arrive bientôt. Chaque petit pas compte.</p>`; }
+function render(label) { app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : bientot(label); }
+
+async function action(a) {
+  if (a === "pin") {
+    if (V.hasPin()) { const r = await pinScreen({ title: "Ton code actuel", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } }); if (r.cancel) return back(); }
+    const p = await choosePin("Nouveau code", "Annuler"); if (p) await V.setPin(p);
+  } else if (a === "nopin") {
+    const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
+    if (!r.cancel) { await V.removePin(); }
+  } else if (a === "rec") {
+    for (;;) {
+      const x = await ask(`${sunHead}<h1>Ta clé de récupération</h1><div class="reckey">${D.recovery}</div><p>Garde-la hors de ce téléphone.</p>`, [{ id: "copy", label: "Copier", cls: "ghost" }, { id: "ok", label: "Fermer", link: true }]);
+      if (x !== "copy") break;
+      try { await navigator.clipboard.writeText(D.recovery); } catch (e) {}
+    }
+  } else if (a === "export") {
+    const blob = await V.exportBackup(), name = `feel-good-sauvegarde-${new Date().toISOString().slice(0, 10)}.fge`;
+    if (await shareOrDownload(blob, name)) await V.setSetting("lastBackup", new Date().toISOString());
+  } else if (a === "import") { await restauration(false); }
+  else if (a === "wipe") {
+    const x = await ask(`${sunHead}<h1>Tout effacer ?</h1><p>Toutes tes données de l'appli seront supprimées de ce téléphone, <b>définitivement</b>. Sans sauvegarde, on ne pourra pas les retrouver.</p>`, [{ id: "no", label: "Garder mes données" }, { id: "yes", label: "Oui, tout effacer", link: true, cls: "danger" }]);
+    if (x === "yes") { await V.wipe(); location.reload(); return; }
+  }
+  back();
+}
+function back() { hideGate(); render(); }
+
+/* ---------- Événements ---------- */
+app.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), th = e.target.closest("[data-theme-id]"), a = e.target.closest("button[data-a]");
+  if (t) { const it = D.items.find((i) => i.id === t.dataset.t); it.done = !it.done; persist(); render(); }
+  else if (d) { D.items = D.items.filter((i) => i.id !== d.dataset.d); persist(); render(); }
+  else if (th) { setTheme(th.dataset.themeId); render(); }
+  else if (a) action(a.dataset.a);
+});
+app.addEventListener("change", async (e) => { if (e.target.dataset.a === "auto") await V.setSetting("autoLock", e.target.value); });
+app.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const add = e.target.id === "f-add", inp = add ? $("#in-add") : $("#in-mom"), v = inp.value.trim();
+  if (v) { if (add) D.items.push({ id: newId(), text: v, done: false }); else D.moments.unshift(v); persist(); }
+  render(); (add ? $("#in-add") : $("#in-mom")).focus();
+});
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || !D) return;
+  view = b.dataset.view;
+  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  render(b.dataset.label); window.scrollTo(0, 0);
+});
+
+/* ---------- Démarrage ---------- */
+(async function boot() {
+  if (!window.crypto || !crypto.subtle || !window.indexedDB) {
+    show(`${sunHead}<h1>Un instant</h1><p>Cet appareil ou cette adresse ne permet pas le chiffrement. Ouvre l'appli depuis son adresse sécurisée (https).</p>`); return;
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (!(await V.init())) return accueil();
+  if (V.hasPin()) return verrou();
+  D = await V.openWithoutPin(); ouvrir();
+})();

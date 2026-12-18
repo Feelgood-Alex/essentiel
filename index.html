@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F3EC" id="meta-theme">
+<title>Feel Good Essentiel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/logo.svg">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="aube">
+<main id="app" aria-live="polite"></main>
+<div id="gate" hidden></div>
+<div id="cover" hidden><div class="sun"></div></div>
+<nav id="tabs" aria-label="Navigation">
+  <button data-view="jour" class="on"><span>☀︎</span>Mon jour</button>
+  <button data-view="bientot" data-label="Highlights"><span>✦</span>Highlights</button>
+  <button data-view="bientot" data-label="Bilan"><span>☾</span>Bilan</button>
+  <button data-view="bientot" data-label="Journal"><span>✎</span>Journal</button>
+  <button data-view="reglages"><span>⚙︎</span>Réglages</button>
+</nav>
+<script src="src/themes.js"></script>
+<script src="src/crypto.js"></script>
+<script src="src/vault.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
