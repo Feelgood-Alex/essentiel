@@ -114,3 +114,6 @@ body.gated #app{display:none}
 .demain .go{font-size:1.5rem;color:var(--accent)}
 .demain.hot{background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
 .moment{display:flex;align-items:center;gap:10px}.moment .mt{flex:1;white-space:pre-line}
+.ptabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
+.ptabs button{flex:none;font:inherit;font-size:.85rem;color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:8px 12px;cursor:pointer}
+.ptabs button.on{background:var(--accent);color:var(--on-accent)}

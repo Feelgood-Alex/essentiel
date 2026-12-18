@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261218-2019-e642a201";
+const VERSION = "20261218-2019-065038bf";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -248,7 +248,7 @@ async function choisirVille() {
 
 /* ---------- Catégories et idées (pour ne pas tout saisir) ---------- */
 const CATS = [
-  { id: "objectifs", nom: "Objectifs", sous: "Un petit pas vers ce qui compte", e: "🎯", idees: ["Un petit pas vers un objectif", "Décider de la prochaine étape", "Noter un objectif qui compte pour moi", "Apprendre un petit truc", "Prendre un moment pour y réfléchir"] },
+  { id: "objectifs", nom: "Objectifs", sous: "Un petit pas vers ce qui compte", e: "🎯", idees: ["Écrire mon objectif en une phrase", "Lister 3 étapes pour y arriver", "Fixer une date pour la première étape", "Bloquer 30 minutes pour m'y consacrer", "Contacter quelqu'un qui peut m'aider", "Acheter ou préparer ce qu'il me manque", "Faire la première étape", "Noter ce que j'ai déjà accompli"] },
   { id: "missions", nom: "Missions", sous: "Ce qu'il y a à faire", e: "✅", idees: ["Réparer un mur", "Ranger une pièce", "Traiter mes mails", "Appeler pour un rendez-vous", "Faire une lessive", "Préparer un repas", "Faire un paiement", "Sortir les poubelles", "Prendre une douche"] },
   { id: "plaisir", nom: "Plaisir", sous: "Ce qui fait du bien", e: "🎧", idees: ["Lire quelques pages", "Écouter de la musique", "Jouer d'un instrument", "Sortir marcher 10 minutes", "Faire du sport", "Boire un café tranquillement", "Regarder un film", "Prendre un bain"] },
   { id: "societe", nom: "Société", sous: "Les gens qui comptent", e: "👥", idees: ["Appeler quelqu'un", "Écrire à un ami", "Un moment avec mes enfants", "Voir de la famille", "Inviter quelqu'un", "Rendre visite à quelqu'un"] }
@@ -270,16 +270,21 @@ function ideesScreen(catId) {
   const jr = (i) => (i.jour || aujourdhui()) === jourVu;
   const rend = () => {
     const perso = D.idees[catId] || [], toutes = [...c.idees, ...perso];
-    const deja = (t) => D.items.some((i) => jr(i) && i.cat === catId && i.text === t);
-    show(`<div class="sun"></div><h1>${c.e} ${c.nom}</h1><p>Touche une idée pour l'ajouter à ta journée. Tu peux aussi écrire la tienne : elle sera gardée dans ce pilier pour la prochaine fois.</p>
-      <div class="ideas">${toutes.map((t, k) => `<button class="idea ${deja(t) ? "added" : ""}" data-k="${k}"><span>${deja(t) ? "✓" : "＋"}</span> ${esc(t)}</button>`).join("")}</div>
-      <form class="add" id="f-idee"><input id="in-idee" placeholder="Ma propre idée…" autocomplete="off"><button>＋</button></form>
+    const trouve = (t) => D.items.find((i) => jr(i) && i.cat === catId && i.text === t);
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button>
+      <div class="ptabs">${CATS.map((x) => `<button class="${x.id === catId ? "on" : ""}" data-pc="${x.id}">${x.e} ${x.nom}</button>`).join("")}</div>
+      <h1>${c.e} ${c.nom}</h1><p>Touche une action pour l'ajouter à ta journée, touche-la encore pour la retirer. Tu cocheras quand c'est fait. Tu peux aussi écrire la tienne.</p>
+      <div class="ideas">${toutes.map((t, k) => `<button class="idea ${trouve(t) ? "added" : ""}" data-k="${k}"><span>${trouve(t) ? "✓" : "＋"}</span> ${esc(t)}</button>`).join("")}</div>
+      <form class="add" id="f-idee"><input id="in-idee" placeholder="Ma propre action…" autocomplete="off"><button>＋</button></form>
       <div class="grow"></div><button class="btn" id="b-ok">Terminé</button>`);
+    $("#b-back").onclick = back;
+    gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => ideesScreen(b.dataset.pc)));
     gate.querySelectorAll(".idea").forEach((b) => (b.onclick = () => {
-      const t = toutes[Number(b.dataset.k)];
-      if (!deja(t)) { D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: catId }); persist(); rend(); }
+      const t = toutes[Number(b.dataset.k)], ex = trouve(t);
+      if (ex) { if (!ex.done) { D.items = D.items.filter((i) => i !== ex); persist(); rend(); } }
+      else { D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: catId }); persist(); rend(); }
     }));
-    $("#f-idee").onsubmit = (e) => { e.preventDefault(); const v = $("#in-idee").value.trim(); if (!v) return; if (!toutes.includes(v)) { (D.idees[catId] = perso).push(v); } D.items.push({ id: newId(), text: v, done: false, jour: jourVu, cat: catId }); persist(); rend(); };
+    $("#f-idee").onsubmit = (e) => { e.preventDefault(); const v = $("#in-idee").value.trim(); if (!v) return; if (!toutes.includes(v)) { (D.idees[catId] = perso).push(v); } if (!trouve(v)) D.items.push({ id: newId(), text: v, done: false, jour: jourVu, cat: catId }); persist(); rend(); };
     $("#b-ok").onclick = back;
   };
   rend();
