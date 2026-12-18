@@ -86,13 +86,18 @@ let invite = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; });
 async function guideInstall() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const lien = location.origin + location.pathname;
+  const e1 = `<div class="choice"><b>1.</b> Ouvre ce lien dans <b>Safari</b> (pas depuis Messages, WhatsApp ou Mail, qui l'ouvrent dans une mini-fenêtre sans l'option).<div class="reckey" style="font-size:.9rem;margin:10px 0 8px;padding:12px 8px">${esc(lien)}</div><button class="btn ghost" id="b-copy" style="margin-top:0;padding:12px">Copier le lien</button></div>`;
   const etapes = ios
-    ? `<div class="choice"><b>1.</b> Touche le bouton Partager <b>⬆︎</b> en bas de Safari (ou en haut à droite).</div><div class="choice"><b>2.</b> Fais défiler et touche <b>« Sur l'écran d'accueil »</b>.</div><div class="choice"><b>3.</b> Touche <b>Ajouter</b>. Puis ouvre l'appli depuis son icône.</div>`
-    : `<div class="choice">Dans le menu du navigateur (⋮), choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</div>`;
+    ? e1 + `<div class="choice"><b>2.</b> Touche le bouton Partager <b>⬆︎</b> en haut ou en bas de l'écran.</div><div class="choice"><b>3.</b> Touche <b>« Afficher plus »</b> (ou <b>« Plus »</b>) dans la liste des actions : <b>« Sur l'écran d'accueil »</b> s'y cache.</div><div class="choice"><b>4.</b> Touche <b>Ajouter</b>. Puis ouvre l'appli depuis son icône.</div>`
+    : e1 + `<div class="choice"><b>2.</b> Dans le menu du navigateur (⋮), choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</div>`;
   const btns = [{ id: "go", label: "Je l'ai installée, je continue" }, { id: "skip", label: "Continuer sans installer", link: true }];
   if (invite) btns.unshift({ id: "inst", label: "Installer maintenant", cls: "ghost" });
   for (;;) {
-    const a = await ask(`${sunHead}<h1>Installe-la d'abord</h1><p>Pour qu'elle ait son icône et garde bien tes données, ajoute-la à ton écran d'accueil <b>avant</b> de commencer. Sur iPhone, Safari ne le propose pas tout seul.</p>${etapes}<p>Ouvre-la ensuite depuis l'icône : c'est elle qui aura ton espace personnel.</p>`, btns);
+    const pa = ask(`${sunHead}<h1>Installe-la d'abord</h1><p>Pour qu'elle ait son icône et garde bien tes données, ajoute-la à ton écran d'accueil <b>avant</b> de commencer. Sur iPhone, Safari ne le propose pas tout seul.</p>${etapes}<p>Ouvre-la ensuite depuis l'icône : c'est elle qui aura ton espace personnel.</p>`, btns);
+    const cp = $("#b-copy");
+    if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(lien); cp.textContent = "Lien copié ✓"; } catch (e) { cp.textContent = "Appui long sur le lien pour le copier"; } };
+    const a = await pa;
     if (a === "inst") { invite.prompt(); await invite.userChoice; invite = null; btns.shift(); continue; }
     return;
   }
