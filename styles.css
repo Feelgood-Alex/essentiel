@@ -117,3 +117,6 @@ body.gated #app{display:none}
 .ptabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
 .ptabs button{flex:none;font:inherit;font-size:.85rem;color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:8px 12px;cursor:pointer}
 .ptabs button.on{background:var(--accent);color:var(--on-accent)}
+.ideaw{display:flex;gap:8px;align-items:stretch}.ideaw .idea{flex:1}
+.ideaw .hide{flex:none;width:46px;font:inherit;font-size:1.4rem;color:var(--muted);background:var(--soft);border:0;border-radius:var(--radius);cursor:pointer}
+.row .x{font-size:1.6rem;opacity:.75;padding:6px 10px}

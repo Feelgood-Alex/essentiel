@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261218-2019-065038bf";
+const VERSION = "20261218-2020-13464cf7";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -266,25 +266,33 @@ function migrerCats() {
 const catDe = (id) => CATS.find((c) => c.id === id);
 const chips = () => `<div class="piliers">${CATS.map((c) => `<button class="pilier" data-cat="${c.id}" data-p="${c.id}"><span class="ico">${c.e}</span><b>${c.nom}</b><small>${c.sous}</small></button>`).join("")}</div>`;
 function ideesScreen(catId) {
-  const c = catDe(catId); D.idees = D.idees || {};
+  const c = catDe(catId); D.idees = D.idees || {}; D.masquees = D.masquees || {};
   const jr = (i) => (i.jour || aujourdhui()) === jourVu;
   const rend = () => {
-    const perso = D.idees[catId] || [], toutes = [...c.idees, ...perso];
+    const perso = D.idees[catId] || [], cachees = D.masquees[catId] || [];
+    const toutes = [...c.idees.map((t) => ({ t, perso: false })), ...perso.map((t) => ({ t, perso: true }))].filter((x) => !cachees.includes(x.t));
     const trouve = (t) => D.items.find((i) => jr(i) && i.cat === catId && i.text === t);
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button>
       <div class="ptabs">${CATS.map((x) => `<button class="${x.id === catId ? "on" : ""}" data-pc="${x.id}">${x.e} ${x.nom}</button>`).join("")}</div>
-      <h1>${c.e} ${c.nom}</h1><p>Touche une action pour l'ajouter à ta journée, touche-la encore pour la retirer. Tu cocheras quand c'est fait. Tu peux aussi écrire la tienne.</p>
-      <div class="ideas">${toutes.map((t, k) => `<button class="idea ${trouve(t) ? "added" : ""}" data-k="${k}"><span>${trouve(t) ? "✓" : "＋"}</span> ${esc(t)}</button>`).join("")}</div>
+      <h1>${c.e} ${c.nom}</h1><p>Touche une action pour l'ajouter à ta journée, touche-la encore pour la retirer. Une idée qui ne te parle pas ? Retire-la de la liste avec la croix.</p>
+      <div class="ideas">${toutes.map((x, k) => `<div class="ideaw"><button class="idea ${trouve(x.t) ? "added" : ""}" data-k="${k}"><span>${trouve(x.t) ? "✓" : "＋"}</span> ${esc(x.t)}</button><button class="hide" data-h="${k}" aria-label="Retirer cette idée de la liste" title="Retirer cette idée de la liste">×</button></div>`).join("")}</div>
+      ${cachees.length ? `<button class="link" id="b-show" style="text-align:left;padding:0 0 10px">Réafficher les idées retirées (${cachees.length})</button>` : ""}
       <form class="add" id="f-idee"><input id="in-idee" placeholder="Ma propre action…" autocomplete="off"><button>＋</button></form>
       <div class="grow"></div><button class="btn" id="b-ok">Terminé</button>`);
     $("#b-back").onclick = back;
     gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => ideesScreen(b.dataset.pc)));
     gate.querySelectorAll(".idea").forEach((b) => (b.onclick = () => {
-      const t = toutes[Number(b.dataset.k)], ex = trouve(t);
-      if (ex) { if (!ex.done) { D.items = D.items.filter((i) => i !== ex); persist(); rend(); } }
-      else { D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: catId }); persist(); rend(); }
+      const t = toutes[Number(b.dataset.k)].t, ex = trouve(t);
+      if (ex) D.items = D.items.filter((i) => i !== ex); else D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: catId });
+      persist(); rend();
     }));
-    $("#f-idee").onsubmit = (e) => { e.preventDefault(); const v = $("#in-idee").value.trim(); if (!v) return; if (!toutes.includes(v)) { (D.idees[catId] = perso).push(v); } if (!trouve(v)) D.items.push({ id: newId(), text: v, done: false, jour: jourVu, cat: catId }); persist(); rend(); };
+    gate.querySelectorAll(".hide").forEach((b) => (b.onclick = () => {
+      const x = toutes[Number(b.dataset.h)];
+      if (x.perso) D.idees[catId] = perso.filter((t) => t !== x.t); else (D.masquees[catId] = cachees).push(x.t);
+      persist(); rend();
+    }));
+    if ($("#b-show")) $("#b-show").onclick = () => { D.masquees[catId] = []; persist(); rend(); };
+    $("#f-idee").onsubmit = (e) => { e.preventDefault(); const v = $("#in-idee").value.trim(); if (!v) return; if (!c.idees.includes(v) && !perso.includes(v)) (D.idees[catId] = perso).push(v); if (cachees.includes(v)) D.masquees[catId] = cachees.filter((t) => t !== v); if (!trouve(v)) D.items.push({ id: newId(), text: v, done: false, jour: jourVu, cat: catId }); persist(); rend(); };
     $("#b-ok").onclick = back;
   };
   rend();
