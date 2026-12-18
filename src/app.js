@@ -2,18 +2,37 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261218-2033-b6afd855";
+const VERSION = "20261218-2044-99b49f12";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
 const deplacer = (j, n) => { const [y, m, d] = j.split("-").map(Number); return ymd(new Date(y, m - 1, d + n)); }; // D = données déchiffrées, seulement quand l'appli est ouverte
 
 /* ---------- Thème (non sensible : localStorage) ---------- */
+const PHASES = { aube: "#FBF1EA", jour: "#F2F7FB", couchant: "#FBEFE4", nuit: "#18202C" };
+const phaseActuelle = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 5 && h < 8.5 ? "aube" : h >= 8.5 && h < 17.5 ? "jour" : h >= 17.5 && h < 20.5 ? "couchant" : "nuit"; };
+const SCENES = {
+  aube: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D3F0"/><stop offset=".55" stop-color="#F6C6BF"/><stop offset="1" stop-color="#FBE0B4"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="110" cy="215" r="46" fill="#F4A259" opacity=".95"/><circle cx="110" cy="215" r="80" fill="#F4A259" opacity=".18"/><path d="M0 240q80-40 170-18t230-12v90H0z" fill="#B7A6C9" opacity=".75"/><path d="M0 262q110-34 210-8t190-6v60H0z" fill="#8F86B3" opacity=".8"/>',
+  jour: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FBDEB"/><stop offset=".7" stop-color="#CBE6F7"/><stop offset="1" stop-color="#F2F7FB"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="305" cy="78" r="30" fill="#F7C04A"/><circle cx="305" cy="78" r="62" fill="#F7C04A" opacity=".12"/><g fill="#fff" opacity=".9"><ellipse cx="90" cy="95" rx="42" ry="13"/><ellipse cx="120" cy="84" rx="26" ry="12"/><ellipse cx="230" cy="150" rx="34" ry="10"/></g><path d="M0 258q100-36 200-12t200-10v64H0z" fill="#9CC5DE" opacity=".6"/><path d="M0 276q120-30 230-6t170-4v40H0z" fill="#7FA8C6" opacity=".7"/>',
+  couchant: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B67A6"/><stop offset=".5" stop-color="#E58A7A"/><stop offset="1" stop-color="#F9C27A"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="300" cy="212" r="50" fill="#F08A2E"/><circle cx="300" cy="212" r="92" fill="#F9B15B" opacity=".25"/><path d="M0 238q90-34 180-14t220-14v90H0z" fill="#8A5E86" opacity=".8"/><path d="M0 262q120-30 220-6t180-6v60H0z" fill="#5E4A7A" opacity=".9"/>',
+  nuit: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C1320"/><stop offset=".7" stop-color="#1B2A46"/><stop offset="1" stop-color="#18202C"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><g fill="#EEE9DD"><circle cx="40" cy="50" r="1.4"/><circle cx="95" cy="110" r="1"/><circle cx="150" cy="40" r="1.6"/><circle cx="210" cy="95" r="1"/><circle cx="260" cy="38" r="1.3"/><circle cx="360" cy="140" r="1.1"/><circle cx="330" cy="30" r="1"/><circle cx="60" cy="170" r="1"/><circle cx="190" cy="160" r="1.2"/></g><path d="M312 62a29 29 0 1 0 12 46 23 23 0 0 1-12-46z" fill="#F2E3B0"/><path d="M0 262q110-34 210-8t190-6v60H0z" fill="#232F46"/>'
+};
+function appliquerCycle() {
+  let sc = document.getElementById("scene");
+  if (document.body.dataset.theme !== "cycle") { if (sc) sc.remove(); delete document.body.dataset.phase; return; }
+  const ph = phaseActuelle(); document.body.dataset.phase = ph;
+  if (!sc) { sc = document.createElement("div"); sc.id = "scene"; sc.setAttribute("aria-hidden", "true"); document.body.prepend(sc); }
+  if (sc.dataset.ph !== ph) { sc.dataset.ph = ph; sc.innerHTML = `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMin slice">${SCENES[ph]}</svg>`; }
+  $("#meta-theme").content = PHASES[ph];
+}
 function setTheme(id) {
   const t = THEMES.find((x) => x.id === id) || THEMES[0];
   document.body.dataset.theme = t.id; $("#meta-theme").content = t.bg;
+  appliquerCycle();
   try { localStorage.setItem("fge-theme", t.id); } catch (e) {}
 }
+setInterval(appliquerCycle, 300000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) appliquerCycle(); });
 try { setTheme(localStorage.getItem("fge-theme") || "aube"); } catch (e) { setTheme("aube"); }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -39,6 +58,8 @@ const IC = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   go: '<path d="M9 6l6 6-6 6"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9M12 17h.01"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'
 };
 const ico = (n, z = 22, w = 1.7) => `<svg class="i" viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -356,6 +377,27 @@ function ideesScreen(catId) {
   rend();
 }
 
+
+const ETAPES = [
+  { ic: "sun", t: "Ta journée, sur une seule page", p: "Mon jour est ton point de départ. Tu y écris ce que tu veux faire, rien de plus : pas de durée, pas d'énergie à noter. Une seule chose suffit." },
+  { ic: "plus", t: "Écrire une action", p: "Tape-la dans « Écrire une action… ». L'appli la range toute seule dans un pilier. Si ce n'est pas le bon, tu le changes en un geste." },
+  { ic: "target", t: "Les quatre piliers", p: "Objectifs, Missions, Plaisir, Société. Au début, ils sont vides : ils se remplissent avec ce que tu écris, et c'est toi qui décides." },
+  { ic: "tick", t: "Une seule fois, ou qui revient", p: "En ajoutant une action, dis si elle revient souvent. Si oui, elle t'est reproposée dans son pilier. Sinon, elle disparaît après son jour." },
+  { ic: "check", t: "Cocher, ou laisser tomber", p: "Coche quand c'est fait. Une action qui ne te parle plus ? Retire-la avec la croix, sans culpabiliser. Chaque petit pas compte." },
+  { ic: "moon", t: "Préparer demain", p: "Le soir, la carte « Préparer demain » t'invite à poser une ou deux choses pour le lendemain. Ça allège la tête." },
+  { ic: "pen", t: "Les moments qui comptent", p: "Note un bon moment de la journée. Tu peux le modifier ou le supprimer avec le crayon, et en ajouter à un jour passé avec les flèches." },
+  { ic: "lock", t: "Tout reste chez toi", p: "Tes données sont chiffrées sur ton téléphone. Un code (ou Face ID) protège l'ouverture, et la sauvegarde se fait dans Réglages. Garde bien ta clé de récupération." }
+];
+function visite(i = 0) {
+  const e = ETAPES[i], der = i === ETAPES.length - 1;
+  show(`<div class="tour-ico">${ico(e.ic, 34, 1.5)}</div><h1 style="text-align:center">${e.t}</h1><p style="text-align:center">${e.p}</p>
+    <div class="idots">${ETAPES.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div><div class="grow"></div>
+    <button class="btn" id="v-next">${der ? "C'est parti" : "Suivant"}</button>
+    ${i ? `<button class="link" id="v-prev">Précédent</button>` : ""}<button class="link" id="v-quit">${der ? "" : "Quitter la visite"}</button>`);
+  $("#v-next").onclick = () => (der ? back() : visite(i + 1));
+  if (i) $("#v-prev").onclick = () => visite(i - 1);
+  $("#v-quit").onclick = back;
+}
 function momentScreen(id) {
   const m = D.moments.find((x) => x.id === id); if (!m) return;
   show(`<div class="sun"></div><h1>Ce moment</h1><textarea class="field" id="tx-m" rows="4" style="resize:vertical">${esc(m.text)}</textarea><div class="grow"></div>
@@ -402,7 +444,7 @@ function reglages() {
   const lb = s.lastBackup ? new Date(s.lastBackup).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "pas encore";
   const al = s.autoLock;
   return `<h1>Réglages</h1><h2>Apparence</h2><p class="note" style="margin-top:0">Choisis les couleurs qui te ressemblent. Tu peux changer quand tu veux.</p>
-  <div class="themes" style="margin-top:14px">${THEMES.map((t) => `<button class="theme ${t.id === cur ? "sel" : ""}" data-theme-id="${t.id}"><div class="sw" style="background:${t.bg}"><i style="background:${t.sun}"></i><b style="background:${t.accent}"></b></div><strong>${t.nom}</strong><small>${t.desc}</small></button>`).join("")}</div>
+  <div class="themes" style="margin-top:14px">${THEMES.map((t) => `<button class="theme ${t.id === cur ? "sel" : ""}" data-theme-id="${t.id}"><div class="sw" style="background:${t.prev || t.bg}"><i style="background:${t.sun}"></i><b style="background:${t.accent}"></b></div><strong>${t.nom}</strong><small>${t.desc}</small></button>`).join("")}</div>
   ${installee() ? "" : `<h2>Installation</h2><div class="card"><button class="setrow" data-a="install"><span>Ajouter à l'écran d'accueil<br><small>Pour avoir l'icône et ouvrir en plein écran</small></span><span>Voir</span></button></div>`}
   <h2>Météo</h2><div class="card"><button class="setrow" data-a="ville"><span>Ville<br><small>${D.weather ? esc(D.weather.nom) : "Aucune : la météo n'est pas affichée"}</small></span><span>${D.weather ? "Changer" : "Choisir"}</span></button>${D.weather ? `<button class="setrow" data-a="noville"><span>Retirer la météo</span></button>` : ""}</div>
   <h2>Verrouillage</h2><div class="card">
@@ -415,7 +457,8 @@ function reglages() {
     <button class="setrow" data-a="export"><span>Faire une sauvegarde<br><small>Un fichier chiffré à ranger où tu veux</small></span><span>→</span></button>
     <button class="setrow" data-a="import"><span>Restaurer une sauvegarde</span><span>→</span></button></div>
   <p class="note">Sans sauvegarde, perdre le téléphone fait perdre les données. Le fichier s'ouvre seulement avec ta clé de récupération.</p>
-  <h2>À propos</h2><div class="card"><button class="setrow" data-a="intro"><span>Revoir la présentation<br><small>À quoi sert l'appli, la TCC, les rubriques facultatives</small></span><span>Voir</span></button></div>
+  <h2>À propos</h2><div class="card"><button class="setrow" data-a="visite"><span>Visite guidée<br><small>Comment l'appli fonctionne, pas à pas</small></span><span>Lancer</span></button>
+    <button class="setrow" data-a="intro"><span>Revoir la présentation<br><small>À quoi sert l'appli, la TCC, les rubriques facultatives</small></span><span>Voir</span></button></div>
   <p class="note" style="text-align:center">Version ${VERSION}</p>
   <h2>Mes données</h2><div class="card"><button class="setrow danger" data-a="wipe"><span>Effacer toutes mes données</span></button></div>`;
 }
@@ -430,6 +473,7 @@ async function action(a) {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
   } else if (a === "pasauj") { D.invite = aujourdhui(); persist();
+  } else if (a === "visite") { visite(0);
   } else if (a === "intro") { await presentation(true);
   } else if (a === "install") { await guideInstall();
   } else if (a === "ville") { await choisirVille(); }

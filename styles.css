@@ -137,7 +137,7 @@ svg.i{display:block;flex:none}
 .demain .go{display:flex}
 
 /* Bandeau « version d'essai » */
-#essai{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#EFE3D2;color:#5A4A33;font-size:13px;line-height:1.4;text-align:center}
+#essai{position:relative;z-index:2;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#EFE3D2;color:#5A4A33;font-size:13px;line-height:1.4;text-align:center}
 
 /* Piliers : simples pastilles sur une ligne */
 .piliers{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
@@ -145,3 +145,15 @@ svg.i{display:block;flex:none}
 .pilier .ico,.pilier small{display:none}
 .pilier b{font-size:.9rem;font-weight:500}
 .ptabs.wrap{flex-wrap:wrap;overflow:visible}
+
+/* Thème « Cycle du jour » : 4 nuances selon l'heure */
+[data-theme="cycle"][data-phase="aube"]{--bg:#FBF1EA;--surface:#FFFFFF;--ink:#3A3550;--muted:#84788F;--accent:#D9826B;--soft:#F8DCD0;--sun:#F4A259;--line:#EFDCD2;--on-accent:#fff}
+[data-theme="cycle"][data-phase="jour"]{--bg:#F2F7FB;--surface:#FFFFFF;--ink:#25384A;--muted:#667C8E;--accent:#4F8FC0;--soft:#D6E8F6;--sun:#F5B83D;--line:#DDE8F0;--on-accent:#fff}
+[data-theme="cycle"][data-phase="couchant"]{--bg:#FBEFE4;--surface:#FFFBF7;--ink:#4A2E2A;--muted:#9A7468;--accent:#D8643F;--soft:#F7D6C2;--sun:#F08A2E;--line:#F0D9C8;--on-accent:#fff}
+[data-theme="cycle"][data-phase="nuit"]{--bg:#18202C;--surface:#232D3C;--ink:#ECE8DC;--muted:#98A3B2;--accent:#8DB7DB;--soft:#30415A;--sun:#F2E3B0;--line:#323E50;--on-accent:#18202B}
+body{position:relative}
+#scene{position:absolute;top:0;left:0;right:0;height:300px;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);opacity:.95}
+#scene svg{width:100%;height:100%;display:block}
+#app{position:relative;z-index:1}
+[data-theme="cycle"] .top .sun{display:none}
+.tour-ico{width:74px;height:74px;border-radius:24px;display:grid;place-items:center;margin:24px auto 18px;color:var(--accent);background:var(--soft)}
