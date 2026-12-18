@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261218-2014-d2cb7dce";
+const VERSION = "20261218-2019-e642a201";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -248,10 +248,10 @@ async function choisirVille() {
 
 /* ---------- Catégories et idées (pour ne pas tout saisir) ---------- */
 const CATS = [
-  { id: "objectifs", nom: "Objectifs", e: "🎯", idees: ["Un petit pas vers un objectif", "Décider de la prochaine étape", "Noter un objectif qui compte pour moi", "Apprendre un petit truc", "Prendre un moment pour y réfléchir"] },
-  { id: "missions", nom: "Missions", e: "✅", idees: ["Réparer un mur", "Ranger une pièce", "Traiter mes mails", "Appeler pour un rendez-vous", "Faire une lessive", "Préparer un repas", "Faire un paiement", "Sortir les poubelles", "Prendre une douche"] },
-  { id: "plaisir", nom: "Plaisir", e: "🎧", idees: ["Lire quelques pages", "Écouter de la musique", "Jouer d'un instrument", "Sortir marcher 10 minutes", "Faire du sport", "Boire un café tranquillement", "Regarder un film", "Prendre un bain"] },
-  { id: "societe", nom: "Société", e: "👥", idees: ["Appeler quelqu'un", "Écrire à un ami", "Un moment avec mes enfants", "Voir de la famille", "Inviter quelqu'un", "Rendre visite à quelqu'un"] }
+  { id: "objectifs", nom: "Objectifs", sous: "Un petit pas vers ce qui compte", e: "🎯", idees: ["Un petit pas vers un objectif", "Décider de la prochaine étape", "Noter un objectif qui compte pour moi", "Apprendre un petit truc", "Prendre un moment pour y réfléchir"] },
+  { id: "missions", nom: "Missions", sous: "Ce qu'il y a à faire", e: "✅", idees: ["Réparer un mur", "Ranger une pièce", "Traiter mes mails", "Appeler pour un rendez-vous", "Faire une lessive", "Préparer un repas", "Faire un paiement", "Sortir les poubelles", "Prendre une douche"] },
+  { id: "plaisir", nom: "Plaisir", sous: "Ce qui fait du bien", e: "🎧", idees: ["Lire quelques pages", "Écouter de la musique", "Jouer d'un instrument", "Sortir marcher 10 minutes", "Faire du sport", "Boire un café tranquillement", "Regarder un film", "Prendre un bain"] },
+  { id: "societe", nom: "Société", sous: "Les gens qui comptent", e: "👥", idees: ["Appeler quelqu'un", "Écrire à un ami", "Un moment avec mes enfants", "Voir de la famille", "Inviter quelqu'un", "Rendre visite à quelqu'un"] }
 ];
 // Anciennes catégories -> piliers (les données déjà enregistrées suivent)
 const ANCIENNES = { maison: "missions", papiers: "missions", soin: "missions", dehors: "plaisir", proches: "societe", projets: "objectifs" };
@@ -259,10 +259,12 @@ function migrerCats() {
   let ch = false;
   D.items.forEach((i) => { if (i.cat && ANCIENNES[i.cat]) { i.cat = ANCIENNES[i.cat]; ch = true; } });
   if (D.idees) for (const k of Object.keys(D.idees)) if (ANCIENNES[k]) { D.idees[ANCIENNES[k]] = [...(D.idees[ANCIENNES[k]] || []), ...D.idees[k]]; delete D.idees[k]; ch = true; }
+  D.moments = D.moments || [];
+  if (D.moments.some((m) => typeof m === "string")) { D.moments = D.moments.map((m) => (typeof m === "string" ? { id: newId(), text: m, jour: aujourdhui() } : m)); ch = true; }
   if (ch) persist();
 }
 const catDe = (id) => CATS.find((c) => c.id === id);
-const chips = () => `<div class="chips">${CATS.map((c) => `<button class="chip" data-cat="${c.id}"><span>${c.e}</span> ${c.nom}</button>`).join("")}</div>`;
+const chips = () => `<div class="piliers">${CATS.map((c) => `<button class="pilier" data-cat="${c.id}" data-p="${c.id}"><span class="ico">${c.e}</span><b>${c.nom}</b><small>${c.sous}</small></button>`).join("")}</div>`;
 function ideesScreen(catId) {
   const c = catDe(catId); D.idees = D.idees || {};
   const jr = (i) => (i.jour || aujourdhui()) === jourVu;
@@ -283,6 +285,20 @@ function ideesScreen(catId) {
   rend();
 }
 
+function momentScreen(id) {
+  const m = D.moments.find((x) => x.id === id); if (!m) return;
+  show(`<div class="sun"></div><h1>Ce moment</h1><textarea class="field" id="tx-m" rows="4" style="resize:vertical">${esc(m.text)}</textarea><div class="grow"></div>
+    <button class="btn" id="m-ok">Enregistrer</button><button class="link" id="m-del" style="color:#C0563B">Supprimer ce moment</button><button class="link" id="m-no">Annuler</button>`);
+  $("#m-ok").onclick = () => { const v = $("#tx-m").value.trim(); if (v) { m.text = v; persist(); } back(); };
+  $("#m-no").onclick = back;
+  $("#m-del").onclick = () => {
+    show(`<div class="sun"></div><h1>Supprimer ce moment ?</h1><p>« ${esc(m.text)} » sera supprimé de ton carnet.</p><div class="grow"></div>
+      <button class="btn danger-btn" id="d-yes">Oui, supprimer</button><button class="link" id="d-no">Garder</button>`);
+    $("#d-yes").onclick = () => { D.moments = D.moments.filter((x) => x.id !== id); persist(); back(); };
+    $("#d-no").onclick = () => momentScreen(id);
+  };
+}
+
 /* ---------- Pages ---------- */
 const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
 function ligne(i) {
@@ -299,7 +315,7 @@ function jour() {
   return `<div class="top"><div class="sun"></div>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div>
   <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date">${date}</p><button data-nav="1" aria-label="Jour suivant" ${jourVu >= demain ? "disabled" : ""}>›</button></div>
   <h1>${auj ? bonjour() + " 🙂" : futur ? "Demain 🌙" : "Ce jour-là"}</h1>
-  ${auj ? `<button class="pill ${soir || !nDemain ? "hot" : ""}" data-nav="1">🌙 Préparer demain${nDemain ? " · " + nDemain + " prévue" + (nDemain > 1 ? "s" : "") : ""}</button>` : ""}
+  ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">🌙</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">›</span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer demain.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
  ${auj && !reste.length && D.invite !== aujourdhui() ? `<div class="invite"><b>Qu'est-ce qui te tente aujourd'hui ?</b><p>Choisis un pilier pour voir des idées, ou écris ce que tu veux. Une seule chose suffit.</p>${chips()}<button class="link" data-a="pasauj" style="text-align:left;padding:8px 0 0">Pas aujourd'hui</button></div>` : ""}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
@@ -307,8 +323,8 @@ function jour() {
   <h2 style="margin-top:22px">Mes piliers</h2>${chips()}
   <form class="add" id="f-add"><input id="in-add" placeholder="Ou écris ta propre idée…" autocomplete="off"><button>＋</button></form>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
-  ${auj ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.map((m) => `<div class="moment">${esc(m)}</div>`).join("") || `<p class="vide">Un petit moment agréable à garder ?</p>`}</div>
-  <form class="add" id="f-mom"><input id="in-mom" placeholder="Un bon moment aujourd'hui…" autocomplete="off"><button class="ghost">＋</button></form>` : ""}`;
+  ${!futur ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.filter((m) => m.jour === jourVu).map((m) => `<div class="moment"><span class="mt">${esc(m.text)}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">✎</button></div>`).join("") || `<p class="vide">${auj ? "Un petit moment agréable à garder ?" : "Aucun moment noté ce jour-là."}</p>`}</div>
+  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Un bon moment aujourd'hui…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button class="ghost">＋</button></form>` : ""}`;
 }
 function reglages() {
   const cur = document.body.dataset.theme, s = V.settings(), pin = V.hasPin();
@@ -370,6 +386,8 @@ function back() { hideGate(); render(); }
 
 /* ---------- Événements ---------- */
 app.addEventListener("click", (e) => {
+  const mo = e.target.closest("[data-m]");
+  if (mo) { momentScreen(mo.dataset.m); return; }
   const ch = e.target.closest("[data-cat]");
   if (ch) { ideesScreen(ch.dataset.cat); return; }
   const nav = e.target.closest("[data-nav]");
@@ -384,7 +402,7 @@ app.addEventListener("change", async (e) => { if (e.target.dataset.a === "auto")
 app.addEventListener("submit", (e) => {
   e.preventDefault();
   const add = e.target.id === "f-add", inp = add ? $("#in-add") : $("#in-mom"), v = inp.value.trim();
-  if (v) { if (add) D.items.push({ id: newId(), text: v, done: false, jour: jourVu }); else D.moments.unshift(v); persist(); }
+  if (v) { if (add) D.items.push({ id: newId(), text: v, done: false, jour: jourVu }); else D.moments.unshift({ id: newId(), text: v, jour: jourVu }); persist(); }
   render(); (add ? $("#in-add") : $("#in-mom")).focus();
 });
 $("#tabs").addEventListener("click", (e) => {
