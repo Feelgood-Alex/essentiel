@@ -2,7 +2,10 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-let view = "jour", D = null; // D = données déchiffrées, seulement quand l'appli est ouverte
+let view = "jour", D = null, jourVu = null;
+const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const aujourdhui = () => ymd(new Date());
+const deplacer = (j, n) => { const [y, m, d] = j.split("-").map(Number); return ymd(new Date(y, m - 1, d + n)); }; // D = données déchiffrées, seulement quand l'appli est ouverte
 
 /* ---------- Thème (non sensible : localStorage) ---------- */
 function setTheme(id) {
@@ -180,7 +183,7 @@ async function verrou() {
   }
   hideGate(); ouvrir();
 }
-function ouvrir() { view = "jour"; document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
+function ouvrir() { view = "jour"; jourVu = aujourdhui(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (!V.exists() || !V.hasPin()) return;
@@ -226,14 +229,20 @@ function ligne(i) {
   return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? "✓" : ""}</button><span class="label" data-t="${i.id}">${esc(i.text)}</span><button class="x" data-d="${i.id}" aria-label="Retirer">×</button></div>`;
 }
 function jour() {
-  const faits = D.items.filter((i) => i.done), reste = D.items.filter((i) => !i.done);
-  const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  return `<div class="top"><div class="sun"></div>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div><p class="date">${date}</p><h1>${bonjour()} 🙂</h1>
-  ${faits.length ? `<h2>Déjà fait</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
-  <h2>À ton rythme</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">Rien de prévu pour l'instant. Et c'est très bien comme ça.</p>`}</div>
+  const auj = jourVu === aujourdhui(), jr = (i) => (i.jour || aujourdhui()) === jourVu && !i.prive;
+  const faits = D.items.filter((i) => jr(i) && i.done), reste = D.items.filter((i) => jr(i) && !i.done);
+  const [y, m, dd] = jourVu.split("-").map(Number);
+  const date = new Date(y, m - 1, dd).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const note = (D.notes || {})[jourVu];
+  return `<div class="top"><div class="sun"></div>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div>
+  <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date">${date}</p><button data-nav="1" aria-label="Jour suivant" ${auj ? "disabled" : ""}>›</button></div>
+  <h1>${auj ? bonjour() + " 🙂" : "Ce jour-là"}</h1>${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
+  ${faits.length ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
+  <h2>${auj ? "À ton rythme" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant. Et c'est très bien comme ça." : "Rien."}</p>`}</div>
   <form class="add" id="f-add"><input id="in-add" placeholder="Ajouter quelque chose…" autocomplete="off"><button>＋</button></form>
-  <h2>Moments qui comptent</h2><div class="card">${D.moments.map((m) => `<div class="moment">${esc(m)}</div>`).join("") || `<p class="vide">Un petit moment agréable à garder ?</p>`}</div>
-  <form class="add" id="f-mom"><input id="in-mom" placeholder="Un bon moment aujourd'hui…" autocomplete="off"><button class="ghost">＋</button></form>`;
+  ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
+  ${auj ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.map((m) => `<div class="moment">${esc(m)}</div>`).join("") || `<p class="vide">Un petit moment agréable à garder ?</p>`}</div>
+  <form class="add" id="f-mom"><input id="in-mom" placeholder="Un bon moment aujourd'hui…" autocomplete="off"><button class="ghost">＋</button></form>` : ""}`;
 }
 function reglages() {
   const cur = document.body.dataset.theme, s = V.settings(), pin = V.hasPin();
@@ -291,6 +300,8 @@ function back() { hideGate(); render(); }
 
 /* ---------- Événements ---------- */
 app.addEventListener("click", (e) => {
+  const nav = e.target.closest("[data-nav]");
+  if (nav) { const n = Number(nav.dataset.nav); jourVu = n === 0 ? aujourdhui() : deplacer(jourVu, n); if (jourVu > aujourdhui()) jourVu = aujourdhui(); render(); return; }
   const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), th = e.target.closest("[data-theme-id]"), a = e.target.closest("button[data-a]");
   if (t) { const it = D.items.find((i) => i.id === t.dataset.t); it.done = !it.done; persist(); render(); }
   else if (d) { D.items = D.items.filter((i) => i.id !== d.dataset.d); persist(); render(); }
@@ -301,7 +312,7 @@ app.addEventListener("change", async (e) => { if (e.target.dataset.a === "auto")
 app.addEventListener("submit", (e) => {
   e.preventDefault();
   const add = e.target.id === "f-add", inp = add ? $("#in-add") : $("#in-mom"), v = inp.value.trim();
-  if (v) { if (add) D.items.push({ id: newId(), text: v, done: false }); else D.moments.unshift(v); persist(); }
+  if (v) { if (add) D.items.push({ id: newId(), text: v, done: false, jour: jourVu }); else D.moments.unshift(v); persist(); }
   render(); (add ? $("#in-add") : $("#in-mom")).focus();
 });
 $("#tabs").addEventListener("click", (e) => {
