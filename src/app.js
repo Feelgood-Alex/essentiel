@@ -205,7 +205,7 @@ async function verrou() {
   }
   hideGate(); ouvrir();
 }
-function ouvrir() { view = "jour"; jourVu = aujourdhui(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
+function ouvrir() { view = "jour"; jourVu = aujourdhui(); migrerCats(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (!V.exists() || !V.hasPin()) return;
@@ -247,14 +247,19 @@ async function choisirVille() {
 
 /* ---------- Catégories et idées (pour ne pas tout saisir) ---------- */
 const CATS = [
-  { id: "maison", nom: "Maison & chantier", e: "🔨", idees: ["Réparer un mur", "Ranger une pièce", "Faire une lessive", "Préparer un repas", "Faire la vaisselle", "Trier un tiroir", "Sortir les poubelles", "Un petit bricolage"] },
-  { id: "dehors", nom: "Dehors & mouvement", e: "🚶", idees: ["Sortir marcher 10 minutes", "Prendre l'air", "Faire quelques étirements", "Faire du sport", "Un tour à vélo", "Aller au jardin", "Ouvrir les fenêtres"] },
-  { id: "papiers", nom: "Papiers & démarches", e: "📋", idees: ["Traiter mes mails", "Appeler pour un rendez-vous", "Ranger un papier", "Faire un paiement", "Prendre un rendez-vous santé"] },
-  { id: "proches", nom: "Proches", e: "💬", idees: ["Appeler quelqu'un", "Écrire un message à un ami", "Passer un moment avec un proche", "Inviter quelqu'un", "Rendre visite à quelqu'un"] },
-  { id: "plaisir", nom: "Plaisir & détente", e: "🎧", idees: ["Écouter de la musique", "Boire un café tranquillement", "Lire quelques pages", "Jouer d'un instrument", "Regarder un film", "Prendre un bain", "Cuisiner pour le plaisir"] },
-  { id: "soin", nom: "Corps & soin", e: "🧴", idees: ["Prendre une douche", "Boire de l'eau", "Faire une sieste", "Me coucher tôt", "Faire mes exercices"] },
-  { id: "projets", nom: "Projets", e: "✨", idees: ["Avancer d'un petit pas sur un projet", "Noter une idée", "Apprendre un petit truc"] }
+  { id: "objectifs", nom: "Objectifs", e: "🎯", idees: ["Un petit pas vers un objectif", "Décider de la prochaine étape", "Noter un objectif qui compte pour moi", "Apprendre un petit truc", "Prendre un moment pour y réfléchir"] },
+  { id: "missions", nom: "Missions", e: "✅", idees: ["Réparer un mur", "Ranger une pièce", "Traiter mes mails", "Appeler pour un rendez-vous", "Faire une lessive", "Préparer un repas", "Faire un paiement", "Sortir les poubelles", "Prendre une douche"] },
+  { id: "plaisir", nom: "Plaisir", e: "🎧", idees: ["Lire quelques pages", "Écouter de la musique", "Jouer d'un instrument", "Sortir marcher 10 minutes", "Faire du sport", "Boire un café tranquillement", "Regarder un film", "Prendre un bain"] },
+  { id: "societe", nom: "Société", e: "👥", idees: ["Appeler quelqu'un", "Écrire à un ami", "Un moment avec mes enfants", "Voir de la famille", "Inviter quelqu'un", "Rendre visite à quelqu'un"] }
 ];
+// Anciennes catégories -> piliers (les données déjà enregistrées suivent)
+const ANCIENNES = { maison: "missions", papiers: "missions", soin: "missions", dehors: "plaisir", proches: "societe", projets: "objectifs" };
+function migrerCats() {
+  let ch = false;
+  D.items.forEach((i) => { if (i.cat && ANCIENNES[i.cat]) { i.cat = ANCIENNES[i.cat]; ch = true; } });
+  if (D.idees) for (const k of Object.keys(D.idees)) if (ANCIENNES[k]) { D.idees[ANCIENNES[k]] = [...(D.idees[ANCIENNES[k]] || []), ...D.idees[k]]; delete D.idees[k]; ch = true; }
+  if (ch) persist();
+}
 const catDe = (id) => CATS.find((c) => c.id === id);
 const chips = () => `<div class="chips">${CATS.map((c) => `<button class="chip" data-cat="${c.id}"><span>${c.e}</span> ${c.nom}</button>`).join("")}</div>`;
 function ideesScreen(catId) {
@@ -263,7 +268,7 @@ function ideesScreen(catId) {
   const rend = () => {
     const perso = D.idees[catId] || [], toutes = [...c.idees, ...perso];
     const deja = (t) => D.items.some((i) => jr(i) && i.cat === catId && i.text === t);
-    show(`<div class="sun"></div><h1>${c.e} ${c.nom}</h1><p>Touche une idée pour l'ajouter à ta journée. Tu peux aussi écrire la tienne : elle sera gardée ici pour la prochaine fois.</p>
+    show(`<div class="sun"></div><h1>${c.e} ${c.nom}</h1><p>Touche une idée pour l'ajouter à ta journée. Tu peux aussi écrire la tienne : elle sera gardée dans ce pilier pour la prochaine fois.</p>
       <div class="ideas">${toutes.map((t, k) => `<button class="idea ${deja(t) ? "added" : ""}" data-k="${k}"><span>${deja(t) ? "✓" : "＋"}</span> ${esc(t)}</button>`).join("")}</div>
       <form class="add" id="f-idee"><input id="in-idee" placeholder="Ma propre idée…" autocomplete="off"><button>＋</button></form>
       <div class="grow"></div><button class="btn" id="b-ok">Terminé</button>`);
@@ -295,10 +300,10 @@ function jour() {
   <h1>${auj ? bonjour() + " 🙂" : futur ? "Demain 🌙" : "Ce jour-là"}</h1>
   ${auj ? `<button class="pill ${soir || !nDemain ? "hot" : ""}" data-nav="1">🌙 Préparer demain${nDemain ? " · " + nDemain + " prévue" + (nDemain > 1 ? "s" : "") : ""}</button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer demain.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
- ${auj && !reste.length && D.invite !== aujourdhui() ? `<div class="invite"><b>Qu'est-ce qui te tente aujourd'hui ?</b><p>Choisis une catégorie pour voir des idées, ou écris ce que tu veux. Une seule chose suffit.</p>${chips()}<button class="link" data-a="pasauj" style="text-align:left;padding:8px 0 0">Pas aujourd'hui</button></div>` : ""}
+ ${auj && !reste.length && D.invite !== aujourdhui() ? `<div class="invite"><b>Qu'est-ce qui te tente aujourd'hui ?</b><p>Choisis un pilier pour voir des idées, ou écris ce que tu veux. Une seule chose suffit.</p>${chips()}<button class="link" data-a="pasauj" style="text-align:left;padding:8px 0 0">Pas aujourd'hui</button></div>` : ""}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
-  <h2>${auj ? "À ton rythme" : futur ? "Prévu pour demain" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Touche une catégorie plus bas pour choisir une idée, ou écris la tienne." : futur ? "Rien pour l'instant. Choisis une idée ci-dessous, ou écris la tienne." : "Rien."}</p>`}</div>
-  <h2 style="margin-top:22px">Des idées par catégorie</h2>${chips()}
+  <h2>${auj ? "À ton rythme" : futur ? "Prévu pour demain" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Touche un pilier plus bas pour choisir une idée, ou écris la tienne." : futur ? "Rien pour l'instant. Choisis une idée ci-dessous, ou écris la tienne." : "Rien."}</p>`}</div>
+  <h2 style="margin-top:22px">Mes piliers</h2>${chips()}
   <form class="add" id="f-add"><input id="in-add" placeholder="Ou écris ta propre idée…" autocomplete="off"><button>＋</button></form>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
   ${auj ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.map((m) => `<div class="moment">${esc(m)}</div>`).join("") || `<p class="vide">Un petit moment agréable à garder ?</p>`}</div>
