@@ -83,3 +83,5 @@ body.gated #app{display:none}
 .datebar{display:flex;align-items:center;gap:6px}.datebar .date{flex:1;margin:0}
 .datebar button{border:0;background:var(--soft);color:var(--ink);width:34px;height:34px;border-radius:50%;font-size:1.3rem;line-height:1;cursor:pointer}
 .datebar button[disabled]{opacity:.3;cursor:default}
+.idots{display:flex;gap:8px;justify-content:center;margin:22px 0 4px}.idots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.idots i.on{background:var(--accent);width:22px;border-radius:8px}
+.screen p b{color:var(--ink)}

@@ -107,10 +107,26 @@ async function guideInstall() {
 }
 
 /* ---------- Première ouverture ---------- */
+const CARTES = [
+  { t: "Voir ce que tu fais déjà", h: `<p>Feel Good Essentiel est un petit carnet pour <b>alléger la charge mentale</b> : tout poser quelque part, voir ce qui est fait, garder ce qui fait du bien.</p><p>Pas de score, pas de série à tenir, pas de culpabilité. Une journée sans rien de noté reste une journée qui compte.</p>` },
+  { t: "Pourquoi elle existe", h: `<p>Elle est née d'une période difficile, où l'on ne voit plus que ce qu'il reste à faire et où l'on oublie ce qui s'est bien passé.</p><p>Elle sert aussi à toute personne qui veut simplement <b>s'organiser sans se surcharger</b>, même quand tout va bien : une liste légère, et la mémoire de ce qui compte.</p>` },
+  { t: "Inspirée de la TCC", h: `<p>Les thérapies cognitivo-comportementales (TCC) utilisent notamment l'<b>activation comportementale</b> : recommencer par de petites actions, sans attendre d'avoir la motivation, puis remarquer ce qui fait du bien.</p><p>Cette appli s'en inspire comme <b>outil d'organisation et de recul</b>. Elle ne soigne pas et ne remplace pas un professionnel de santé. En cas de détresse : 3114 (prévention du suicide), 15 ou 112 en urgence.</p>` },
+  { t: "Comment ça marche", h: `<p><b>Mon jour</b> : note ce que tu veux, coche quand c'est fait. Ce qui est fait s'affiche d'abord. Rien n'est obligatoire.</p><p>Avec les flèches ‹ › tu retrouves les jours passés. Un « Resté en idée » n'est jamais un échec.</p><p>Bientôt : <b>Highlights</b> (moments qui comptent), <b>Bilan</b> du soir, <b>Demain</b> et <b>Journal</b>.</p>` },
+  { t: "Rubriques facultatives et vie privée", h: `<p>Certaines rubriques plus privées (santé, habitudes, intimité) pourront être activées plus tard, <b>seulement si tu le veux</b>. Elles sont désactivées au départ, jamais sur l'écran d'accueil, et leur nom et leurs symboles sont à ton choix.</p><p>Tout reste <b>chiffré sur ton téléphone</b>, avec un code si tu le souhaites. Rien n'est envoyé ailleurs sans que tu le décides.</p>` }
+];
+async function presentation(relecture) {
+  let i = 0;
+  for (;;) {
+    const c = CARTES[i], last = i === CARTES.length - 1;
+    const btns = last ? (relecture ? [{ id: "close", label: "Fermer" }] : [{ id: "go", label: "Commencer" }, { id: "restore", label: "J'ai déjà une sauvegarde", link: true }]) : [{ id: "next", label: "Suivant" }, ...(relecture ? [] : [{ id: "skip", label: "Passer", link: true }])];
+    if (i > 0) btns.push({ id: "prev", label: "Retour", link: true });
+    const a = await ask(`${sunHead}<h1>${c.t}</h1>${c.h}<div class="idots">${CARTES.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>`, btns);
+    if (a === "next") i++; else if (a === "prev") i--; else if (a === "skip") i = CARTES.length - 1; else return a;
+  }
+}
 async function accueil() {
   if (!installee()) await guideInstall();
-  const a = await ask(`${sunHead}<h1>Bienvenue</h1><p>Un espace calme pour voir ce que tu fais déjà, et garder ce qui compte.</p><p>Tout reste <b>sur ton téléphone</b>, chiffré. Personne d'autre que toi ne peut le lire.</p>`,
-    [{ id: "go", label: "Commencer" }, { id: "restore", label: "J'ai déjà une sauvegarde", link: true }]);
+  const a = await presentation(false);
   return a === "go" ? creation() : restauration(true);
 }
 async function creation() {
@@ -262,6 +278,7 @@ function reglages() {
     <button class="setrow" data-a="export"><span>Faire une sauvegarde<br><small>Un fichier chiffré à ranger où tu veux</small></span><span>→</span></button>
     <button class="setrow" data-a="import"><span>Restaurer une sauvegarde</span><span>→</span></button></div>
   <p class="note">Sans sauvegarde, perdre le téléphone fait perdre les données. Le fichier s'ouvre seulement avec ta clé de récupération.</p>
+  <h2>À propos</h2><div class="card"><button class="setrow" data-a="intro"><span>Revoir la présentation<br><small>À quoi sert l'appli, la TCC, les rubriques facultatives</small></span><span>Voir</span></button></div>
   <h2>Mes données</h2><div class="card"><button class="setrow danger" data-a="wipe"><span>Effacer toutes mes données</span></button></div>`;
 }
 function bientot(nom) { return `<div class="sun"></div><h1>${nom}</h1><p class="vide">Cette page arrive bientôt. Chaque petit pas compte.</p>`; }
@@ -274,6 +291,7 @@ async function action(a) {
   } else if (a === "nopin") {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
+  } else if (a === "intro") { await presentation(true);
   } else if (a === "install") { await guideInstall();
   } else if (a === "ville") { await choisirVille(); }
   else if (a === "noville") { D.weather = null; meteoCache = null; persist(); }
