@@ -58,8 +58,8 @@ const FGE_VAULT = (() => {
   }
   async function enableBio() {
     const salt = rnd(32);
-    const cred = await navigator.credentials.create({ publicKey: { rp: { name: "Feel Good Essentiel" }, user: { id: rnd(16), name: "moi", displayName: "Moi" }, challenge: rnd(32),
-      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" }, extensions: { prf: {} } } });
+    const cred = await navigator.credentials.create({ publicKey: { rp: { name: "Feel Good Essentiel", id: location.hostname }, user: { id: rnd(16), name: "moi", displayName: "Moi" }, challenge: rnd(32),
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged", requireResidentKey: false }, extensions: { prf: {} } } });
     const ext = cred.getClientExtensionResults().prf;
     if (!ext || !ext.enabled) throw { code: "noprf" };
     const id = new Uint8Array(cred.rawId);

@@ -147,7 +147,13 @@ async function proposerBio() {
 }
 async function essaiBio() {
   let t = "C'est activé. Tu peux désormais ouvrir l'appli d'un regard ou d'un doigt.";
-  try { await V.enableBio(); } catch (e) { t = e && e.code === "noprf" ? "Cet appareil ou cette version ne le permet pas encore pour une appli web. Ton code reste actif, rien n'est perdu." : "Ça n'a pas été activé. Ton code reste actif, tu pourras réessayer dans les réglages."; }
+  try { await V.enableBio(); } catch (e) {
+    const d = (e && (e.name || e.code)) || "inconnu";
+    t = e && e.code === "noprf" ? "Cet appareil ou cette version d'iOS ne le permet pas encore pour une appli web (il faut iOS 18 ou plus). Ton code reste actif, rien n'est perdu."
+      : e && e.name === "NotAllowedError" ? "Ça a été annulé ou refusé. Quand l'iPhone propose d'enregistrer une clé d'accès, touche « Continuer » puis valide avec Face ID. Il faut aussi que le « Trousseau iCloud » soit activé (Réglages > ton nom > iCloud > Mots de passe et trousseau)."
+      : "Ça n'a pas été activé. Ton code reste actif, tu pourras réessayer dans les réglages.";
+    t += `<br><small style="color:var(--muted)">Détail : ${esc(d)}</small>`;
+  }
   await ask(`${sunHead}<h1>Face ID / empreinte</h1><p>${t}</p>`, [{ id: "ok", label: "D'accord" }]);
 }
 async function cleRecuperation(rec) {
@@ -277,17 +283,21 @@ function ligne(i) {
   return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? "✓" : ""}</button><span class="label" data-t="${i.id}">${i.cat && catDe(i.cat) ? `<span class="cat" title="${catDe(i.cat).nom}">${catDe(i.cat).e}</span> ` : ""}${esc(i.text)}</span><button class="x" data-d="${i.id}" aria-label="Retirer">×</button></div>`;
 }
 function jour() {
-  const auj = jourVu === aujourdhui(), jr = (i) => (i.jour || aujourdhui()) === jourVu && !i.prive;
-  const faits = D.items.filter((i) => jr(i) && i.done), reste = D.items.filter((i) => jr(i) && !i.done);
+  const auj = jourVu === aujourdhui(), futur = jourVu > aujourdhui(), demain = deplacer(aujourdhui(), 1);
+  const nDemain = D.items.filter((i) => (i.jour || "") === demain && !i.prive).length;
+  const soir = new Date().getHours() >= 17, jr = (i) => (i.jour || aujourdhui()) === jourVu && !i.prive;
+  const faits = D.items.filter((i) => jr(i) && i.done && !futur), reste = D.items.filter((i) => jr(i) && (futur || !i.done));
   const [y, m, dd] = jourVu.split("-").map(Number);
   const date = new Date(y, m - 1, dd).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const note = (D.notes || {})[jourVu];
   return `<div class="top"><div class="sun"></div>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div>
-  <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date">${date}</p><button data-nav="1" aria-label="Jour suivant" ${auj ? "disabled" : ""}>›</button></div>
-  <h1>${auj ? bonjour() + " 🙂" : "Ce jour-là"}</h1>${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
+  <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date">${date}</p><button data-nav="1" aria-label="Jour suivant" ${jourVu >= demain ? "disabled" : ""}>›</button></div>
+  <h1>${auj ? bonjour() + " 🙂" : futur ? "Demain 🌙" : "Ce jour-là"}</h1>
+  ${auj ? `<button class="pill ${soir || !nDemain ? "hot" : ""}" data-nav="1">🌙 Préparer demain${nDemain ? " · " + nDemain + " prévue" + (nDemain > 1 ? "s" : "") : ""}</button>` : ""}
+  ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer demain.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
  ${auj && !reste.length && D.invite !== aujourdhui() ? `<div class="invite"><b>Qu'est-ce qui te tente aujourd'hui ?</b><p>Choisis une catégorie pour voir des idées, ou écris ce que tu veux. Une seule chose suffit.</p>${chips()}<button class="link" data-a="pasauj" style="text-align:left;padding:8px 0 0">Pas aujourd'hui</button></div>` : ""}
-  ${faits.length ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
-  <h2>${auj ? "À ton rythme" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Touche une catégorie plus bas pour choisir une idée, ou écris la tienne." : "Rien."}</p>`}</div>
+  ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
+  <h2>${auj ? "À ton rythme" : futur ? "Prévu pour demain" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Touche une catégorie plus bas pour choisir une idée, ou écris la tienne." : futur ? "Rien pour l'instant. Choisis une idée ci-dessous, ou écris la tienne." : "Rien."}</p>`}</div>
   <h2 style="margin-top:22px">Des idées par catégorie</h2>${chips()}
   <form class="add" id="f-add"><input id="in-add" placeholder="Ou écris ta propre idée…" autocomplete="off"><button>＋</button></form>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
@@ -356,7 +366,7 @@ app.addEventListener("click", (e) => {
   const ch = e.target.closest("[data-cat]");
   if (ch) { ideesScreen(ch.dataset.cat); return; }
   const nav = e.target.closest("[data-nav]");
-  if (nav) { const n = Number(nav.dataset.nav); jourVu = n === 0 ? aujourdhui() : deplacer(jourVu, n); if (jourVu > aujourdhui()) jourVu = aujourdhui(); render(); return; }
+  if (nav) { const n = Number(nav.dataset.nav); jourVu = n === 0 ? aujourdhui() : deplacer(jourVu, n); if (jourVu > deplacer(aujourdhui(), 1)) jourVu = deplacer(aujourdhui(), 1); render(); return; }
   const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), th = e.target.closest("[data-theme-id]"), a = e.target.closest("button[data-a]");
   if (t) { const it = D.items.find((i) => i.id === t.dataset.t); it.done = !it.done; persist(); render(); }
   else if (d) { D.items = D.items.filter((i) => i.id !== d.dataset.d); persist(); render(); }

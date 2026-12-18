@@ -94,3 +94,5 @@ body.gated #app{display:none}
 .ideas{display:flex;flex-direction:column;gap:8px;margin:16px 0}
 .idea{font:inherit;text-align:left;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:14px 16px;cursor:pointer;display:flex;gap:12px}
 .idea span{color:var(--accent);font-weight:700}.idea.added{background:var(--soft);border-color:transparent;color:var(--muted)}
+.pill{font:inherit;font-size:.92rem;border:0;border-radius:999px;padding:9px 16px;margin:8px 0 2px;cursor:pointer;background:var(--soft);color:var(--ink)}
+.pill.hot{background:var(--accent);color:var(--on-accent)}
