@@ -85,3 +85,12 @@ body.gated #app{display:none}
 .datebar button[disabled]{opacity:.3;cursor:default}
 .idots{display:flex;gap:8px;justify-content:center;margin:22px 0 4px}.idots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.idots i.on{background:var(--accent);width:22px;border-radius:8px}
 .screen p b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.chip{font:inherit;font-size:.92rem;color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:9px 14px;cursor:pointer}
+.chip:active{background:var(--accent);color:var(--on-accent)}
+.invite{background:var(--surface);border-radius:var(--radius);padding:16px;margin:20px 0 0;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.18)}
+.invite p{color:var(--muted);margin:.4em 0 .6em;line-height:1.45}
+.cat{font-size:.95em}
+.ideas{display:flex;flex-direction:column;gap:8px;margin:16px 0}
+.idea{font:inherit;text-align:left;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:14px 16px;cursor:pointer;display:flex;gap:12px}
+.idea span{color:var(--accent);font-weight:700}.idea.added{background:var(--soft);border-color:transparent;color:var(--muted)}

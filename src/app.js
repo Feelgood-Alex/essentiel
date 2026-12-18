@@ -239,10 +239,42 @@ async function choisirVille() {
   D.weather = { nom: v.name, lat: Math.round(v.latitude * 100) / 100, lon: Math.round(v.longitude * 100) / 100 }; meteoCache = null; persist();
 }
 
+/* ---------- Catégories et idées (pour ne pas tout saisir) ---------- */
+const CATS = [
+  { id: "maison", nom: "Maison & chantier", e: "🔨", idees: ["Réparer un mur", "Ranger une pièce", "Faire une lessive", "Préparer un repas", "Faire la vaisselle", "Trier un tiroir", "Sortir les poubelles", "Un petit bricolage"] },
+  { id: "dehors", nom: "Dehors & mouvement", e: "🚶", idees: ["Sortir marcher 10 minutes", "Prendre l'air", "Faire quelques étirements", "Faire du sport", "Un tour à vélo", "Aller au jardin", "Ouvrir les fenêtres"] },
+  { id: "papiers", nom: "Papiers & démarches", e: "📋", idees: ["Traiter mes mails", "Appeler pour un rendez-vous", "Ranger un papier", "Faire un paiement", "Prendre un rendez-vous santé"] },
+  { id: "proches", nom: "Proches", e: "💬", idees: ["Appeler quelqu'un", "Écrire un message à un ami", "Passer un moment avec un proche", "Inviter quelqu'un", "Rendre visite à quelqu'un"] },
+  { id: "plaisir", nom: "Plaisir & détente", e: "🎧", idees: ["Écouter de la musique", "Boire un café tranquillement", "Lire quelques pages", "Jouer d'un instrument", "Regarder un film", "Prendre un bain", "Cuisiner pour le plaisir"] },
+  { id: "soin", nom: "Corps & soin", e: "🧴", idees: ["Prendre une douche", "Boire de l'eau", "Faire une sieste", "Me coucher tôt", "Faire mes exercices"] },
+  { id: "projets", nom: "Projets", e: "✨", idees: ["Avancer d'un petit pas sur un projet", "Noter une idée", "Apprendre un petit truc"] }
+];
+const catDe = (id) => CATS.find((c) => c.id === id);
+const chips = () => `<div class="chips">${CATS.map((c) => `<button class="chip" data-cat="${c.id}"><span>${c.e}</span> ${c.nom}</button>`).join("")}</div>`;
+function ideesScreen(catId) {
+  const c = catDe(catId); D.idees = D.idees || {};
+  const jr = (i) => (i.jour || aujourdhui()) === jourVu;
+  const rend = () => {
+    const perso = D.idees[catId] || [], toutes = [...c.idees, ...perso];
+    const deja = (t) => D.items.some((i) => jr(i) && i.cat === catId && i.text === t);
+    show(`<div class="sun"></div><h1>${c.e} ${c.nom}</h1><p>Touche une idée pour l'ajouter à ta journée. Tu peux aussi écrire la tienne : elle sera gardée ici pour la prochaine fois.</p>
+      <div class="ideas">${toutes.map((t, k) => `<button class="idea ${deja(t) ? "added" : ""}" data-k="${k}"><span>${deja(t) ? "✓" : "＋"}</span> ${esc(t)}</button>`).join("")}</div>
+      <form class="add" id="f-idee"><input id="in-idee" placeholder="Ma propre idée…" autocomplete="off"><button>＋</button></form>
+      <div class="grow"></div><button class="btn" id="b-ok">Terminé</button>`);
+    gate.querySelectorAll(".idea").forEach((b) => (b.onclick = () => {
+      const t = toutes[Number(b.dataset.k)];
+      if (!deja(t)) { D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: catId }); persist(); rend(); }
+    }));
+    $("#f-idee").onsubmit = (e) => { e.preventDefault(); const v = $("#in-idee").value.trim(); if (!v) return; if (!toutes.includes(v)) { (D.idees[catId] = perso).push(v); } D.items.push({ id: newId(), text: v, done: false, jour: jourVu, cat: catId }); persist(); rend(); };
+    $("#b-ok").onclick = back;
+  };
+  rend();
+}
+
 /* ---------- Pages ---------- */
 const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
 function ligne(i) {
-  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? "✓" : ""}</button><span class="label" data-t="${i.id}">${esc(i.text)}</span><button class="x" data-d="${i.id}" aria-label="Retirer">×</button></div>`;
+  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? "✓" : ""}</button><span class="label" data-t="${i.id}">${i.cat && catDe(i.cat) ? `<span class="cat" title="${catDe(i.cat).nom}">${catDe(i.cat).e}</span> ` : ""}${esc(i.text)}</span><button class="x" data-d="${i.id}" aria-label="Retirer">×</button></div>`;
 }
 function jour() {
   const auj = jourVu === aujourdhui(), jr = (i) => (i.jour || aujourdhui()) === jourVu && !i.prive;
@@ -253,9 +285,11 @@ function jour() {
   return `<div class="top"><div class="sun"></div>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div>
   <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date">${date}</p><button data-nav="1" aria-label="Jour suivant" ${auj ? "disabled" : ""}>›</button></div>
   <h1>${auj ? bonjour() + " 🙂" : "Ce jour-là"}</h1>${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
+ ${auj && !reste.length && D.invite !== aujourdhui() ? `<div class="invite"><b>Qu'est-ce qui te tente aujourd'hui ?</b><p>Choisis une catégorie pour voir des idées, ou écris ce que tu veux. Une seule chose suffit.</p>${chips()}<button class="link" data-a="pasauj" style="text-align:left;padding:8px 0 0">Pas aujourd'hui</button></div>` : ""}
   ${faits.length ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
-  <h2>${auj ? "À ton rythme" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant. Et c'est très bien comme ça." : "Rien."}</p>`}</div>
-  <form class="add" id="f-add"><input id="in-add" placeholder="Ajouter quelque chose…" autocomplete="off"><button>＋</button></form>
+  <h2>${auj ? "À ton rythme" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Touche une catégorie plus bas pour choisir une idée, ou écris la tienne." : "Rien."}</p>`}</div>
+  <h2 style="margin-top:22px">Des idées par catégorie</h2>${chips()}
+  <form class="add" id="f-add"><input id="in-add" placeholder="Ou écris ta propre idée…" autocomplete="off"><button>＋</button></form>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
   ${auj ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.map((m) => `<div class="moment">${esc(m)}</div>`).join("") || `<p class="vide">Un petit moment agréable à garder ?</p>`}</div>
   <form class="add" id="f-mom"><input id="in-mom" placeholder="Un bon moment aujourd'hui…" autocomplete="off"><button class="ghost">＋</button></form>` : ""}`;
@@ -291,6 +325,7 @@ async function action(a) {
   } else if (a === "nopin") {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
+  } else if (a === "pasauj") { D.invite = aujourdhui(); persist();
   } else if (a === "intro") { await presentation(true);
   } else if (a === "install") { await guideInstall();
   } else if (a === "ville") { await choisirVille(); }
@@ -318,6 +353,8 @@ function back() { hideGate(); render(); }
 
 /* ---------- Événements ---------- */
 app.addEventListener("click", (e) => {
+  const ch = e.target.closest("[data-cat]");
+  if (ch) { ideesScreen(ch.dataset.cat); return; }
   const nav = e.target.closest("[data-nav]");
   if (nav) { const n = Number(nav.dataset.nav); jourVu = n === 0 ? aujourdhui() : deplacer(jourVu, n); if (jourVu > aujourdhui()) jourVu = aujourdhui(); render(); return; }
   const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), th = e.target.closest("[data-theme-id]"), a = e.target.closest("button[data-a]");
