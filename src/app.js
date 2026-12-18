@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261218-2020-13464cf7";
+const VERSION = "20261218-2023-3fb089f6";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -17,6 +17,31 @@ function setTheme(id) {
 try { setTheme(localStorage.getItem("fge-theme") || "aube"); } catch (e) { setTheme("aube"); }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- Icônes : traits fins, une seule famille, couleur du thème ---------- */
+const IC = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+  spark: '<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  pen: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
+  sliders: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.1"/>',
+  tick: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  music: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.6"/><rect x="17" y="14" width="4" height="6" rx="1.6"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2A5 5 0 0 1 21 19.5"/>',
+  cloud: '<path d="M7 19a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 9.7 4.7 4.7 0 0 1 17 19z"/>',
+  partly: '<circle cx="8" cy="8" r="2.6"/><path d="M8 2.6v1.1M2.6 8h1.1M4.2 4.2l.8.8M11.8 4.2L11 5"/><path d="M8.5 20a3.6 3.6 0 0 1-.3-7.2A5 5 0 0 1 17.8 12a4 4 0 0 1 .2 8z"/>',
+  rain: '<path d="M7 15a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 5.7 4.7 4.7 0 0 1 17 15z"/><path d="M9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/>',
+  snow: '<path d="M7 15a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 5.7 4.7 4.7 0 0 1 17 15z"/><path d="M8 19h.01M12 20h.01M16 19h.01"/>',
+  fog: '<path d="M4 9h16M6 13h12M4 17h16"/>',
+  storm: '<path d="M7 14a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 4.7 4.7 0 0 1 17 14z"/><path d="M12 14l-2 3.5h3L11 21"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  go: '<path d="M9 6l6 6-6 6"/>',
+  share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'
+};
+const ico = (n, z = 22, w = 1.7) => `<svg class="i" viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const persist = () => V.save();
 
@@ -93,7 +118,7 @@ async function guideInstall() {
   const lien = location.origin + location.pathname;
   const e1 = `<div class="choice"><b>1.</b> Ouvre ce lien dans <b>Safari</b> (pas depuis Messages, WhatsApp ou Mail, qui l'ouvrent dans une mini-fenêtre sans l'option).<div class="reckey" style="font-size:.9rem;margin:10px 0 8px;padding:12px 8px">${esc(lien)}</div><button class="btn ghost" id="b-copy" style="margin-top:0;padding:12px">Copier le lien</button></div>`;
   const etapes = ios
-    ? e1 + `<div class="choice"><b>2.</b> Touche le bouton Partager <b>⬆︎</b> en haut ou en bas de l'écran.</div><div class="choice"><b>3.</b> Touche <b>« Afficher plus »</b> (ou <b>« Plus »</b>) dans la liste des actions : <b>« Sur l'écran d'accueil »</b> s'y cache.</div><div class="choice"><b>4.</b> Touche <b>Ajouter</b>. Puis ouvre l'appli depuis son icône.</div>`
+    ? e1 + `<div class="choice"><b>2.</b> Touche le bouton Partager <span class="shareico">${ico("share", 18)}</span> en haut ou en bas de l'écran.</div><div class="choice"><b>3.</b> Touche <b>« Afficher plus »</b> (ou <b>« Plus »</b>) dans la liste des actions : <b>« Sur l'écran d'accueil »</b> s'y cache.</div><div class="choice"><b>4.</b> Touche <b>Ajouter</b>. Puis ouvre l'appli depuis son icône.</div>`
     : e1 + `<div class="choice"><b>2.</b> Dans le menu du navigateur (⋮), choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</div>`;
   const btns = [{ id: "go", label: "Je l'ai installée, je continue" }, { id: "skip", label: "Continuer sans installer", link: true }];
   if (invite) btns.unshift({ id: "inst", label: "Installer maintenant", cls: "ghost" });
@@ -220,9 +245,9 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", () => V.flush());
 
 /* ---------- Météo discrète (Open-Meteo, gratuit, sans clé). Seul le nom de la ville part pour la recherche, puis les coordonnées de la ville. ---------- */
-const WMO = (c, jour) => c === 0 ? [jour ? "☀️" : "🌙", "Dégagé"] : c <= 2 ? [jour ? "🌤️" : "☁️", "Peu nuageux"] : c === 3 ? ["☁️", "Couvert"] : c <= 48 ? ["🌫️", "Brouillard"] : c <= 57 ? ["🌦️", "Bruine"] : c <= 67 ? ["🌧️", "Pluie"] : c <= 77 ? ["🌨️", "Neige"] : c <= 82 ? ["🌦️", "Averses"] : c <= 86 ? ["🌨️", "Averses de neige"] : ["⛈️", "Orage"];
+const WMO = (c, jour) => c === 0 ? [jour ? "sun" : "moon", "Dégagé"] : c <= 2 ? [jour ? "partly" : "cloud", "Peu nuageux"] : c === 3 ? ["cloud", "Couvert"] : c <= 48 ? ["fog", "Brouillard"] : c <= 57 ? ["rain", "Bruine"] : c <= 67 ? ["rain", "Pluie"] : c <= 77 ? ["snow", "Neige"] : c <= 82 ? ["rain", "Averses"] : c <= 86 ? ["snow", "Averses de neige"] : ["storm", "Orage"];
 let meteoCache = null;
-function meteoHtml(m) { return m ? `<span aria-hidden="true">${m.icone}</span> ${m.temp}°` : ""; }
+function meteoHtml(m) { return m ? `${ico(m.icone, 18)}<span>${m.temp}°</span>` : ""; }
 async function chargerMeteo() {
   const el = $("#meteo"); if (!el || !D.weather) return;
   if (meteoCache && Date.now() - meteoCache.t < 1800000) { el.innerHTML = meteoHtml(meteoCache); el.title = meteoCache.label + " · " + D.weather.nom; return; }
@@ -248,10 +273,10 @@ async function choisirVille() {
 
 /* ---------- Catégories et idées (pour ne pas tout saisir) ---------- */
 const CATS = [
-  { id: "objectifs", nom: "Objectifs", sous: "Un petit pas vers ce qui compte", e: "🎯", idees: ["Écrire mon objectif en une phrase", "Lister 3 étapes pour y arriver", "Fixer une date pour la première étape", "Bloquer 30 minutes pour m'y consacrer", "Contacter quelqu'un qui peut m'aider", "Acheter ou préparer ce qu'il me manque", "Faire la première étape", "Noter ce que j'ai déjà accompli"] },
-  { id: "missions", nom: "Missions", sous: "Ce qu'il y a à faire", e: "✅", idees: ["Réparer un mur", "Ranger une pièce", "Traiter mes mails", "Appeler pour un rendez-vous", "Faire une lessive", "Préparer un repas", "Faire un paiement", "Sortir les poubelles", "Prendre une douche"] },
-  { id: "plaisir", nom: "Plaisir", sous: "Ce qui fait du bien", e: "🎧", idees: ["Lire quelques pages", "Écouter de la musique", "Jouer d'un instrument", "Sortir marcher 10 minutes", "Faire du sport", "Boire un café tranquillement", "Regarder un film", "Prendre un bain"] },
-  { id: "societe", nom: "Société", sous: "Les gens qui comptent", e: "👥", idees: ["Appeler quelqu'un", "Écrire à un ami", "Un moment avec mes enfants", "Voir de la famille", "Inviter quelqu'un", "Rendre visite à quelqu'un"] }
+  { id: "objectifs", nom: "Objectifs", sous: "Un petit pas vers ce qui compte", ic: "target", idees: ["Écrire mon objectif en une phrase", "Lister 3 étapes pour y arriver", "Fixer une date pour la première étape", "Bloquer 30 minutes pour m'y consacrer", "Contacter quelqu'un qui peut m'aider", "Acheter ou préparer ce qu'il me manque", "Faire la première étape", "Noter ce que j'ai déjà accompli"] },
+  { id: "missions", nom: "Missions", sous: "Ce qu'il y a à faire", ic: "tick", idees: ["Réparer un mur", "Ranger une pièce", "Traiter mes mails", "Appeler pour un rendez-vous", "Faire une lessive", "Préparer un repas", "Faire un paiement", "Sortir les poubelles", "Prendre une douche"] },
+  { id: "plaisir", nom: "Plaisir", sous: "Ce qui fait du bien", ic: "music", idees: ["Lire quelques pages", "Écouter de la musique", "Jouer d'un instrument", "Sortir marcher 10 minutes", "Faire du sport", "Boire un café tranquillement", "Regarder un film", "Prendre un bain"] },
+  { id: "societe", nom: "Société", sous: "Les gens qui comptent", ic: "users", idees: ["Appeler quelqu'un", "Écrire à un ami", "Un moment avec mes enfants", "Voir de la famille", "Inviter quelqu'un", "Rendre visite à quelqu'un"] }
 ];
 // Anciennes catégories -> piliers (les données déjà enregistrées suivent)
 const ANCIENNES = { maison: "missions", papiers: "missions", soin: "missions", dehors: "plaisir", proches: "societe", projets: "objectifs" };
@@ -264,7 +289,7 @@ function migrerCats() {
   if (ch) persist();
 }
 const catDe = (id) => CATS.find((c) => c.id === id);
-const chips = () => `<div class="piliers">${CATS.map((c) => `<button class="pilier" data-cat="${c.id}" data-p="${c.id}"><span class="ico">${c.e}</span><b>${c.nom}</b><small>${c.sous}</small></button>`).join("")}</div>`;
+const chips = () => `<div class="piliers">${CATS.map((c) => `<button class="pilier" data-cat="${c.id}" data-p="${c.id}"><span class="ico">${ico(c.ic, 22)}</span><b>${c.nom}</b><small>${c.sous}</small></button>`).join("")}</div>`;
 function ideesScreen(catId) {
   const c = catDe(catId); D.idees = D.idees || {}; D.masquees = D.masquees || {};
   const jr = (i) => (i.jour || aujourdhui()) === jourVu;
@@ -273,11 +298,11 @@ function ideesScreen(catId) {
     const toutes = [...c.idees.map((t) => ({ t, perso: false })), ...perso.map((t) => ({ t, perso: true }))].filter((x) => !cachees.includes(x.t));
     const trouve = (t) => D.items.find((i) => jr(i) && i.cat === catId && i.text === t);
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button>
-      <div class="ptabs">${CATS.map((x) => `<button class="${x.id === catId ? "on" : ""}" data-pc="${x.id}">${x.e} ${x.nom}</button>`).join("")}</div>
-      <h1>${c.e} ${c.nom}</h1><p>Touche une action pour l'ajouter à ta journée, touche-la encore pour la retirer. Une idée qui ne te parle pas ? Retire-la de la liste avec la croix.</p>
-      <div class="ideas">${toutes.map((x, k) => `<div class="ideaw"><button class="idea ${trouve(x.t) ? "added" : ""}" data-k="${k}"><span>${trouve(x.t) ? "✓" : "＋"}</span> ${esc(x.t)}</button><button class="hide" data-h="${k}" aria-label="Retirer cette idée de la liste" title="Retirer cette idée de la liste">×</button></div>`).join("")}</div>
+      <div class="ptabs">${CATS.map((x) => `<button class="${x.id === catId ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${x.nom}</button>`).join("")}</div>
+      <h1>${c.nom}</h1><p>Touche une action pour l'ajouter à ta journée, touche-la encore pour la retirer. Une idée qui ne te parle pas ? Retire-la de la liste avec la croix.</p>
+      <div class="ideas">${toutes.map((x, k) => `<div class="ideaw"><button class="idea ${trouve(x.t) ? "added" : ""}" data-k="${k}"><span>${ico(trouve(x.t) ? "check" : "plus", 18, 2)}</span> ${esc(x.t)}</button><button class="hide" data-h="${k}" aria-label="Retirer cette idée de la liste" title="Retirer cette idée de la liste">${ico("x", 18)}</button></div>`).join("")}</div>
       ${cachees.length ? `<button class="link" id="b-show" style="text-align:left;padding:0 0 10px">Réafficher les idées retirées (${cachees.length})</button>` : ""}
-      <form class="add" id="f-idee"><input id="in-idee" placeholder="Ma propre action…" autocomplete="off"><button>＋</button></form>
+      <form class="add" id="f-idee"><input id="in-idee" placeholder="Ma propre action…" autocomplete="off"><button aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>
       <div class="grow"></div><button class="btn" id="b-ok">Terminé</button>`);
     $("#b-back").onclick = back;
     gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => ideesScreen(b.dataset.pc)));
@@ -315,7 +340,7 @@ function momentScreen(id) {
 /* ---------- Pages ---------- */
 const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
 function ligne(i) {
-  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? "✓" : ""}</button><span class="label" data-t="${i.id}">${i.cat && catDe(i.cat) ? `<span class="cat" title="${catDe(i.cat).nom}">${catDe(i.cat).e}</span> ` : ""}${esc(i.text)}</span><button class="x" data-d="${i.id}" aria-label="Retirer">×</button></div>`;
+  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? ico("check", 16, 2.4) : ""}</button><span class="label" data-t="${i.id}">${i.cat && catDe(i.cat) ? `<span class="cat" title="${catDe(i.cat).nom}">${ico(catDe(i.cat).ic, 15)}</span>` : ""}${esc(i.text)}</span><button class="x" data-d="${i.id}" aria-label="Retirer">${ico("x", 18)}</button></div>`;
 }
 function jour() {
   const auj = jourVu === aujourdhui(), futur = jourVu > aujourdhui(), demain = deplacer(aujourdhui(), 1);
@@ -327,17 +352,17 @@ function jour() {
   const note = (D.notes || {})[jourVu];
   return `<div class="top"><div class="sun"></div>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div>
   <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date">${date}</p><button data-nav="1" aria-label="Jour suivant" ${jourVu >= demain ? "disabled" : ""}>›</button></div>
-  <h1>${auj ? bonjour() + " 🙂" : futur ? "Demain 🌙" : "Ce jour-là"}</h1>
-  ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">🌙</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">›</span></button>` : ""}
+  <h1>${auj ? bonjour() : futur ? "Demain" : "Ce jour-là"}</h1>
+  ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer demain.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
  ${auj && !reste.length && D.invite !== aujourdhui() ? `<div class="invite"><b>Qu'est-ce qui te tente aujourd'hui ?</b><p>Choisis un pilier pour voir des idées, ou écris ce que tu veux. Une seule chose suffit.</p>${chips()}<button class="link" data-a="pasauj" style="text-align:left;padding:8px 0 0">Pas aujourd'hui</button></div>` : ""}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
   <h2>${auj ? "À ton rythme" : futur ? "Prévu pour demain" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Touche un pilier plus bas pour choisir une idée, ou écris la tienne." : futur ? "Rien pour l'instant. Choisis une idée ci-dessous, ou écris la tienne." : "Rien."}</p>`}</div>
   <h2 style="margin-top:22px">Mes piliers</h2>${chips()}
-  <form class="add" id="f-add"><input id="in-add" placeholder="Ou écris ta propre idée…" autocomplete="off"><button>＋</button></form>
+  <form class="add" id="f-add"><input id="in-add" placeholder="Ou écris ta propre idée…" autocomplete="off"><button aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
-  ${!futur ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.filter((m) => m.jour === jourVu).map((m) => `<div class="moment"><span class="mt">${esc(m.text)}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">✎</button></div>`).join("") || `<p class="vide">${auj ? "Un petit moment agréable à garder ?" : "Aucun moment noté ce jour-là."}</p>`}</div>
-  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Un bon moment aujourd'hui…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button class="ghost">＋</button></form>` : ""}`;
+  ${!futur ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.filter((m) => m.jour === jourVu).map((m) => `<div class="moment"><span class="mt">${esc(m.text)}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("") || `<p class="vide">${auj ? "Un petit moment agréable à garder ?" : "Aucun moment noté ce jour-là."}</p>`}</div>
+  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Un bon moment aujourd'hui…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button class="ghost" aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>` : ""}`;
 }
 function reglages() {
   const cur = document.body.dataset.theme, s = V.settings(), pin = V.hasPin();
@@ -426,6 +451,7 @@ $("#tabs").addEventListener("click", (e) => {
 });
 
 /* ---------- Démarrage ---------- */
+[["jour", "sun"], ["Highlights", "spark"], ["Bilan", "moon"], ["Journal", "pen"], ["reglages", "sliders"]].forEach(([k, n], i) => { document.querySelectorAll("#tabs button")[i].querySelector("span").innerHTML = ico(n, 24, 1.6); });
 (async function boot() {
   if (!window.crypto || !crypto.subtle || !window.indexedDB) {
     show(`${sunHead}<h1>Un instant</h1><p>Cet appareil ou cette adresse ne permet pas le chiffrement. Ouvre l'appli depuis son adresse sécurisée (https).</p>`); return;
