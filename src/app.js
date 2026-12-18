@@ -2,6 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
+const VERSION = "20261218-2014-d2cb7dce";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -328,6 +329,7 @@ function reglages() {
     <button class="setrow" data-a="import"><span>Restaurer une sauvegarde</span><span>→</span></button></div>
   <p class="note">Sans sauvegarde, perdre le téléphone fait perdre les données. Le fichier s'ouvre seulement avec ta clé de récupération.</p>
   <h2>À propos</h2><div class="card"><button class="setrow" data-a="intro"><span>Revoir la présentation<br><small>À quoi sert l'appli, la TCC, les rubriques facultatives</small></span><span>Voir</span></button></div>
+  <p class="note" style="text-align:center">Version ${VERSION}</p>
   <h2>Mes données</h2><div class="card"><button class="setrow danger" data-a="wipe"><span>Effacer toutes mes données</span></button></div>`;
 }
 function bientot(nom) { return `<div class="sun"></div><h1>${nom}</h1><p class="vide">Cette page arrive bientôt. Chaque petit pas compte.</p>`; }
@@ -397,7 +399,11 @@ $("#tabs").addEventListener("click", (e) => {
   if (!window.crypto || !crypto.subtle || !window.indexedDB) {
     show(`${sunHead}<h1>Un instant</h1><p>Cet appareil ou cette adresse ne permet pas le chiffrement. Ouvre l'appli depuis son adresse sécurisée (https).</p>`); return;
   }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
+    let dejaSw = !!navigator.serviceWorker.controller; // recharge seule quand une nouvelle version prend la main
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (dejaSw) { V.flush().finally(() => location.reload()); } dejaSw = true; });
+  }
   if (!(await V.init())) return accueil();
   if (V.hasPin()) return verrou();
   D = await V.openWithoutPin(); ouvrir();
