@@ -138,3 +138,9 @@ svg.i{display:block;flex:none}
 
 /* Bandeau « version d'essai » */
 #essai{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#EFE3D2;color:#5A4A33;font-size:13px;line-height:1.4;text-align:center}
+
+/* Piliers : simples pastilles sur une ligne */
+.piliers{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.pilier{flex-direction:row;align-items:center;padding:8px 14px;border-radius:999px;box-shadow:none;gap:0}
+.pilier .ico,.pilier small{display:none}
+.pilier b{font-size:.9rem;font-weight:500}
