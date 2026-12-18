@@ -80,8 +80,27 @@ async function shareOrDownload(blob, name) {
 }
 const pickFile = () => new Promise((res) => { const i = document.createElement("input"); i.type = "file"; i.onchange = () => res(i.files[0] || null); i.click(); });
 
+/* ---------- Installation sur l'écran d'accueil ---------- */
+const installee = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+let invite = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; });
+async function guideInstall() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const etapes = ios
+    ? `<div class="choice"><b>1.</b> Touche le bouton Partager <b>⬆︎</b> en bas de Safari (ou en haut à droite).</div><div class="choice"><b>2.</b> Fais défiler et touche <b>« Sur l'écran d'accueil »</b>.</div><div class="choice"><b>3.</b> Touche <b>Ajouter</b>. Puis ouvre l'appli depuis son icône.</div>`
+    : `<div class="choice">Dans le menu du navigateur (⋮), choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</div>`;
+  const btns = [{ id: "go", label: "Je l'ai installée, je continue" }, { id: "skip", label: "Continuer sans installer", link: true }];
+  if (invite) btns.unshift({ id: "inst", label: "Installer maintenant", cls: "ghost" });
+  for (;;) {
+    const a = await ask(`${sunHead}<h1>Installe-la d'abord</h1><p>Pour qu'elle ait son icône et garde bien tes données, ajoute-la à ton écran d'accueil <b>avant</b> de commencer. Sur iPhone, Safari ne le propose pas tout seul.</p>${etapes}<p>Ouvre-la ensuite depuis l'icône : c'est elle qui aura ton espace personnel.</p>`, btns);
+    if (a === "inst") { invite.prompt(); await invite.userChoice; invite = null; btns.shift(); continue; }
+    return;
+  }
+}
+
 /* ---------- Première ouverture ---------- */
 async function accueil() {
+  if (!installee()) await guideInstall();
   const a = await ask(`${sunHead}<h1>Bienvenue</h1><p>Un espace calme pour voir ce que tu fais déjà, et garder ce qui compte.</p><p>Tout reste <b>sur ton téléphone</b>, chiffré. Personne d'autre que toi ne peut le lire.</p>`,
     [{ id: "go", label: "Commencer" }, { id: "restore", label: "J'ai déjà une sauvegarde", link: true }]);
   return a === "go" ? creation() : restauration(true);
@@ -217,6 +236,7 @@ function reglages() {
   const al = s.autoLock;
   return `<h1>Réglages</h1><h2>Apparence</h2><p class="note" style="margin-top:0">Choisis les couleurs qui te ressemblent. Tu peux changer quand tu veux.</p>
   <div class="themes" style="margin-top:14px">${THEMES.map((t) => `<button class="theme ${t.id === cur ? "sel" : ""}" data-theme-id="${t.id}"><div class="sw" style="background:${t.bg}"><i style="background:${t.sun}"></i><b style="background:${t.accent}"></b></div><strong>${t.nom}</strong><small>${t.desc}</small></button>`).join("")}</div>
+  ${installee() ? "" : `<h2>Installation</h2><div class="card"><button class="setrow" data-a="install"><span>Ajouter à l'écran d'accueil<br><small>Pour avoir l'icône et ouvrir en plein écran</small></span><span>Voir</span></button></div>`}
   <h2>Météo</h2><div class="card"><button class="setrow" data-a="ville"><span>Ville<br><small>${D.weather ? esc(D.weather.nom) : "Aucune : la météo n'est pas affichée"}</small></span><span>${D.weather ? "Changer" : "Choisir"}</span></button>${D.weather ? `<button class="setrow" data-a="noville"><span>Retirer la météo</span></button>` : ""}</div>
   <h2>Verrouillage</h2><div class="card">
     <button class="setrow" data-a="pin"><span>Code<br><small>${pin ? "Activé" : "Pas de code : l'appli s'ouvre directement"}</small></span><span>${pin ? "Changer" : "Ajouter"}</span></button>
@@ -240,6 +260,7 @@ async function action(a) {
   } else if (a === "nopin") {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
+  } else if (a === "install") { await guideInstall();
   } else if (a === "ville") { await choisirVille(); }
   else if (a === "noville") { D.weather = null; meteoCache = null; persist(); }
   else if (a === "bio") {
