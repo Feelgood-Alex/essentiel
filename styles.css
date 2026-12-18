@@ -144,3 +144,4 @@ svg.i{display:block;flex:none}
 .pilier{flex-direction:row;align-items:center;padding:8px 14px;border-radius:999px;box-shadow:none;gap:0}
 .pilier .ico,.pilier small{display:none}
 .pilier b{font-size:.9rem;font-weight:500}
+.ptabs.wrap{flex-wrap:wrap;overflow:visible}
