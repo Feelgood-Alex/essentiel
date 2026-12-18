@@ -76,3 +76,7 @@ body.gated #app{display:none}
 .btn.danger-btn{background:#C0563B;color:#fff}
 .btn.ghost{background:var(--soft);color:var(--ink)}
 .btn.danger,.link.danger{color:#C0563B}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.top .sun{margin-bottom:14px}
+.meteo{color:var(--muted);font-size:1rem;background:var(--surface);border-radius:999px;padding:6px 12px;box-shadow:0 1px 0 var(--line);min-width:2.5em;min-height:1.9em}
+.meteo:empty{visibility:hidden}

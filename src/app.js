@@ -169,6 +169,33 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => V.flush());
 
+/* ---------- Météo discrète (Open-Meteo, gratuit, sans clé). Seul le nom de la ville part pour la recherche, puis les coordonnées de la ville. ---------- */
+const WMO = (c, jour) => c === 0 ? [jour ? "☀️" : "🌙", "Dégagé"] : c <= 2 ? [jour ? "🌤️" : "☁️", "Peu nuageux"] : c === 3 ? ["☁️", "Couvert"] : c <= 48 ? ["🌫️", "Brouillard"] : c <= 57 ? ["🌦️", "Bruine"] : c <= 67 ? ["🌧️", "Pluie"] : c <= 77 ? ["🌨️", "Neige"] : c <= 82 ? ["🌦️", "Averses"] : c <= 86 ? ["🌨️", "Averses de neige"] : ["⛈️", "Orage"];
+let meteoCache = null;
+function meteoHtml(m) { return m ? `<span aria-hidden="true">${m.icone}</span> ${m.temp}°` : ""; }
+async function chargerMeteo() {
+  const el = $("#meteo"); if (!el || !D.weather) return;
+  if (meteoCache && Date.now() - meteoCache.t < 1800000) { el.innerHTML = meteoHtml(meteoCache); el.title = meteoCache.label + " · " + D.weather.nom; return; }
+  try {
+    const w = D.weather, r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${w.lat}&longitude=${w.lon}&current=temperature_2m,weather_code,is_day&timezone=auto`);
+    const c = (await r.json()).current, [icone, label] = WMO(c.weather_code, c.is_day);
+    meteoCache = { icone, label, temp: Math.round(c.temperature_2m), t: Date.now() };
+    const e2 = $("#meteo"); if (e2) { e2.innerHTML = meteoHtml(meteoCache); e2.title = label + " · " + w.nom; }
+  } catch (e) { /* hors connexion : on n'affiche rien */ }
+}
+async function choisirVille() {
+  let res = [];
+  const q = await textScreen({ title: "Ta ville", sub: "Elle sert à afficher la météo en haut de Mon jour. Seul son nom est envoyé à Open-Meteo, un service gratuit. Rien d'autre.", placeholder: "Ex. Rouen", button: "Chercher", cancel: "Annuler",
+    validate: async (v) => { try { const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(v)}&count=5&language=fr`); res = (await r.json()).results || []; return res.length ? null : "Je n'ai pas trouvé cette ville. Essaie une autre orthographe."; } catch (e) { return "Pas de connexion pour le moment."; } } });
+  if (!q) return;
+  let v = res[0];
+  if (res.length > 1) {
+    const id = await ask(`${sunHead}<h1>Laquelle ?</h1>`, [...res.map((x, i) => ({ id: String(i), label: esc([x.name, x.admin1, x.country].filter(Boolean).join(", ")), cls: "ghost" })), { id: "no", label: "Annuler", link: true }]);
+    if (id === "no") return; v = res[Number(id)];
+  }
+  D.weather = { nom: v.name, lat: Math.round(v.latitude * 100) / 100, lon: Math.round(v.longitude * 100) / 100 }; meteoCache = null; persist();
+}
+
 /* ---------- Pages ---------- */
 const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
 function ligne(i) {
@@ -177,7 +204,7 @@ function ligne(i) {
 function jour() {
   const faits = D.items.filter((i) => i.done), reste = D.items.filter((i) => !i.done);
   const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  return `<div class="sun"></div><p class="date">${date}</p><h1>${bonjour()} 🙂</h1>
+  return `<div class="top"><div class="sun"></div>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div><p class="date">${date}</p><h1>${bonjour()} 🙂</h1>
   ${faits.length ? `<h2>Déjà fait</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
   <h2>À ton rythme</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">Rien de prévu pour l'instant. Et c'est très bien comme ça.</p>`}</div>
   <form class="add" id="f-add"><input id="in-add" placeholder="Ajouter quelque chose…" autocomplete="off"><button>＋</button></form>
@@ -190,6 +217,7 @@ function reglages() {
   const al = s.autoLock;
   return `<h1>Réglages</h1><h2>Apparence</h2><p class="note" style="margin-top:0">Choisis les couleurs qui te ressemblent. Tu peux changer quand tu veux.</p>
   <div class="themes" style="margin-top:14px">${THEMES.map((t) => `<button class="theme ${t.id === cur ? "sel" : ""}" data-theme-id="${t.id}"><div class="sw" style="background:${t.bg}"><i style="background:${t.sun}"></i><b style="background:${t.accent}"></b></div><strong>${t.nom}</strong><small>${t.desc}</small></button>`).join("")}</div>
+  <h2>Météo</h2><div class="card"><button class="setrow" data-a="ville"><span>Ville<br><small>${D.weather ? esc(D.weather.nom) : "Aucune : la météo n'est pas affichée"}</small></span><span>${D.weather ? "Changer" : "Choisir"}</span></button>${D.weather ? `<button class="setrow" data-a="noville"><span>Retirer la météo</span></button>` : ""}</div>
   <h2>Verrouillage</h2><div class="card">
     <button class="setrow" data-a="pin"><span>Code<br><small>${pin ? "Activé" : "Pas de code : l'appli s'ouvre directement"}</small></span><span>${pin ? "Changer" : "Ajouter"}</span></button>
     ${pin ? `<div class="setrow"><span>Se verrouiller</span><select data-a="auto">${[["now", "En quittant l'appli"], ["1", "Après 1 minute"], ["5", "Après 5 minutes"], ["never", "Jamais"]].map(([v, l]) => `<option value="${v}" ${v === al ? "selected" : ""}>${l}</option>`).join("")}</select></div><button class="setrow" data-a="nopin"><span>Retirer le code</span></button>` : ""}
@@ -203,7 +231,7 @@ function reglages() {
   <h2>Mes données</h2><div class="card"><button class="setrow danger" data-a="wipe"><span>Effacer toutes mes données</span></button></div>`;
 }
 function bientot(nom) { return `<div class="sun"></div><h1>${nom}</h1><p class="vide">Cette page arrive bientôt. Chaque petit pas compte.</p>`; }
-function render(label) { app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : bientot(label); }
+function render(label) { app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : bientot(label); if (view === "jour") chargerMeteo(); }
 
 async function action(a) {
   if (a === "pin") {
@@ -212,7 +240,9 @@ async function action(a) {
   } else if (a === "nopin") {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
-  } else if (a === "bio") {
+  } else if (a === "ville") { await choisirVille(); }
+  else if (a === "noville") { D.weather = null; meteoCache = null; persist(); }
+  else if (a === "bio") {
     if (V.hasBio()) await V.removeBio(); else if (await V.bioSupported()) await essaiBio();
     else await ask(`${sunHead}<h1>Face ID / empreinte</h1><p>Cet appareil ne le propose pas pour cette appli.</p>`, [{ id: "ok", label: "D'accord" }]);
   } else if (a === "rec") {
