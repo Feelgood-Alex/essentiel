@@ -45,7 +45,29 @@ const FGE_VAULT = (() => {
     return loadData();
   }
   async function setPin(pin) { meta.wrappedPin = await C.wrap(master, pin); meta.rawKey = null; await saveMeta(); }
-  async function removePin() { meta.rawKey = await C.exportRaw(master); meta.wrappedPin = null; await saveMeta(); }
+  async function removePin() { meta.bio = null; meta.rawKey = await C.exportRaw(master); meta.wrappedPin = null; await saveMeta(); }
+  // Face ID / empreinte : passkey WebAuthn + extension PRF -> secret propre à l'appareil qui enveloppe la clé maître.
+  const hasBio = () => !!(meta && meta.bio);
+  const bioSupported = async () => !!(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()));
+  const rnd = (n) => crypto.getRandomValues(new Uint8Array(n));
+  async function bioSecret(id, salt) {
+    const r = await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id }], userVerification: "required", timeout: 60000, extensions: { prf: { eval: { first: salt } } } } });
+    const f = r.getClientExtensionResults().prf;
+    if (!f || !f.results || !f.results.first) throw { code: "noprf" };
+    return "bio:" + C.toB64(f.results.first);
+  }
+  async function enableBio() {
+    const salt = rnd(32);
+    const cred = await navigator.credentials.create({ publicKey: { rp: { name: "Feel Good Essentiel" }, user: { id: rnd(16), name: "moi", displayName: "Moi" }, challenge: rnd(32),
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" }, extensions: { prf: {} } } });
+    const ext = cred.getClientExtensionResults().prf;
+    if (!ext || !ext.enabled) throw { code: "noprf" };
+    const id = new Uint8Array(cred.rawId);
+    meta.bio = { id: C.toB64(id), salt: C.toB64(salt), wrapped: await C.wrap(master, await bioSecret(id, salt)) };
+    await saveMeta();
+  }
+  async function unlockBio() { const b = meta.bio; master = await C.unwrap(b.wrapped, await bioSecret(C.fromB64(b.id), C.fromB64(b.salt))); return loadData(); }
+  async function removeBio() { meta.bio = null; await saveMeta(); }
   function lock() { master = null; data = null; }
 
   function save() { clearTimeout(timer); timer = setTimeout(flush, 300); }
@@ -67,5 +89,5 @@ const FGE_VAULT = (() => {
   const installBackup = (b, pin) => install(b.m, b.wrapped, pin, b.d);
   async function wipe() { master = null; data = null; meta = null; await new Promise((ok) => { const r = indexedDB.deleteDatabase("fge"); r.onsuccess = r.onerror = r.onblocked = ok; }); }
 
-  return { init, exists, hasPin, settings, setSetting, unlocked, getData, create, openWithoutPin, unlockPin, unlockRecovery, setPin, removePin, lock, save, flush, exportBackup, readBackup, installBackup, wipe };
+  return { hasBio, bioSupported, enableBio, unlockBio, removeBio, init, exists, hasPin, settings, setSetting, unlocked, getData, create, openWithoutPin, unlockPin, unlockRecovery, setPin, removePin, lock, save, flush, exportBackup, readBackup, installBackup, wipe };
 })();

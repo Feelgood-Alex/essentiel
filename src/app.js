@@ -28,12 +28,12 @@ function ask(html, buttons) { // écran avec boutons -> promesse de l'id du bout
 const sunHead = `<div class="sun"></div>`;
 
 /* Clavier à chiffres. validate(pin) -> null si ok, sinon message. */
-function pinScreen({ title, sub = "", validate, cancel, forgot }) {
+function pinScreen({ title, sub = "", validate, cancel, forgot, bio }) {
   return new Promise((res) => {
     let v = "", busy = false;
     show(`${sunHead}<h1>${title}</h1><p>${sub}</p><div class="dots" id="dots">${"<i></i>".repeat(6)}</div><p class="msg" id="msg"></p>
       <div class="pad">${[1,2,3,4,5,6,7,8,9].map((n) => `<button data-n="${n}">${n}</button>`).join("")}<button class="blank"></button><button data-n="0">0</button><button data-del aria-label="Effacer">⌫</button></div>
-      <div class="grow"></div>${forgot ? `<button class="link" id="b-forgot">Code oublié ?</button>` : ""}${cancel ? `<button class="link" id="b-cancel">${cancel}</button>` : ""}`);
+      <div class="grow"></div>${bio ? `<button class="link" id="b-bio">Utiliser Face ID / empreinte</button>` : ""}${forgot ? `<button class="link" id="b-forgot">Code oublié ?</button>` : ""}${cancel ? `<button class="link" id="b-cancel">${cancel}</button>` : ""}`);
     const dots = () => gate.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", i < v.length));
     const msg = (t) => ($("#msg").textContent = t);
     async function press(n) {
@@ -47,6 +47,7 @@ function pinScreen({ title, sub = "", validate, cancel, forgot }) {
     }
     gate.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => press(b.dataset.n)));
     gate.querySelector("[data-del]").onclick = () => { if (!busy) { v = v.slice(0, -1); dots(); } };
+    if ($("#b-bio")) { const go = async (auto) => { if (busy) return; busy = true; const ok = await bio(); busy = false; if (ok) res({ bio: true }); else if (!auto) msg("Ça n'a pas fonctionné. Tu peux utiliser ton code."); }; $("#b-bio").onclick = () => go(false); setTimeout(() => go(true), 350); }
     if ($("#b-cancel")) $("#b-cancel").onclick = () => res({ cancel: true });
     if ($("#b-forgot")) $("#b-forgot").onclick = () => res({ forgot: true });
     window.onkeydown = (e) => { if (gate.hidden) { window.onkeydown = null; return; } if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace" && !busy) { v = v.slice(0, -1); dots(); } };
@@ -92,8 +93,19 @@ async function creation() {
   if (a === "pin") { pin = await choosePin("Choisis ton code", "Annuler"); if (!pin) return creation(); }
   const rec = await V.create(pin); D = V.getData();
   await cleRecuperation(rec);
+  if (pin) await proposerBio();
   await choixSauvegarde();
   hideGate(); ouvrir();
+}
+async function proposerBio() {
+  if (!(await V.bioSupported())) return;
+  const a = await ask(`${sunHead}<h1>Ouvrir d'un regard ?</h1><p>Tu peux ouvrir l'appli avec Face ID ou ton empreinte, en gardant le code en secours.</p>`, [{ id: "yes", label: "Activer" }, { id: "no", label: "Plus tard", link: true }]);
+  if (a === "yes") await essaiBio();
+}
+async function essaiBio() {
+  let t = "C'est activé. Tu peux désormais ouvrir l'appli d'un regard ou d'un doigt.";
+  try { await V.enableBio(); } catch (e) { t = e && e.code === "noprf" ? "Cet appareil ou cette version ne le permet pas encore pour une appli web. Ton code reste actif, rien n'est perdu." : "Ça n'a pas été activé. Ton code reste actif, tu pourras réessayer dans les réglages."; }
+  await ask(`${sunHead}<h1>Face ID / empreinte</h1><p>${t}</p>`, [{ id: "ok", label: "D'accord" }]);
 }
 async function cleRecuperation(rec) {
   for (;;) {
@@ -132,9 +144,9 @@ async function restauration(fresh) {
 async function verrou() {
   D = null; app.innerHTML = "";
   for (;;) {
-    const r = await pinScreen({ title: "Bonjour", sub: "Entre ton code.", forgot: true,
+    const r = await pinScreen({ title: "Bonjour", sub: "Entre ton code.", forgot: true, bio: V.hasBio() ? async () => { try { D = await V.unlockBio(); return true; } catch (e) { return false; } } : null,
       validate: async (p) => { try { D = await V.unlockPin(p); return null; } catch (e) { return e.code === "wait" ? `Un petit moment avant de réessayer (${e.seconds} s).` : "Ce n'est pas le bon code. Pas de souci, réessaie."; } } });
-    if (r.pin) break;
+    if (r.pin || r.bio) break;
     if (r.forgot) {
       const k = await textScreen({ title: "Code oublié ?", sub: "Pas de souci. Entre ta clé de récupération, tu choisiras ensuite un nouveau code.", placeholder: "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX", button: "Continuer", cancel: "Retour",
         validate: async (k) => { try { D = await V.unlockRecovery(k); return null; } catch (e) { return "Cette clé ne correspond pas. Vérifie les signes, sans te presser."; } } });
@@ -181,6 +193,7 @@ function reglages() {
   <h2>Verrouillage</h2><div class="card">
     <button class="setrow" data-a="pin"><span>Code<br><small>${pin ? "Activé" : "Pas de code : l'appli s'ouvre directement"}</small></span><span>${pin ? "Changer" : "Ajouter"}</span></button>
     ${pin ? `<div class="setrow"><span>Se verrouiller</span><select data-a="auto">${[["now", "En quittant l'appli"], ["1", "Après 1 minute"], ["5", "Après 5 minutes"], ["never", "Jamais"]].map(([v, l]) => `<option value="${v}" ${v === al ? "selected" : ""}>${l}</option>`).join("")}</select></div><button class="setrow" data-a="nopin"><span>Retirer le code</span></button>` : ""}
+    ${pin ? `<button class="setrow" data-a="bio"><span>Face ID / empreinte<br><small>${V.hasBio() ? "Activé" : "Ouvrir sans taper le code"}</small></span><span>${V.hasBio() ? "Retirer" : "Activer"}</span></button>` : ""}
     <button class="setrow" data-a="rec"><span>Ma clé de récupération<br><small>La revoir ou la recopier</small></span><span>Voir</span></button></div>
   <h2>Sauvegarde</h2><div class="card">
     <div class="setrow"><span>Dernière sauvegarde<br><small>${lb}</small></span></div>
@@ -199,6 +212,9 @@ async function action(a) {
   } else if (a === "nopin") {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
+  } else if (a === "bio") {
+    if (V.hasBio()) await V.removeBio(); else if (await V.bioSupported()) await essaiBio();
+    else await ask(`${sunHead}<h1>Face ID / empreinte</h1><p>Cet appareil ne le propose pas pour cette appli.</p>`, [{ id: "ok", label: "D'accord" }]);
   } else if (a === "rec") {
     for (;;) {
       const x = await ask(`${sunHead}<h1>Ta clé de récupération</h1><div class="reckey">${D.recovery}</div><p>Garde-la hors de ce téléphone.</p>`, [{ id: "copy", label: "Copier", cls: "ghost" }, { id: "ok", label: "Fermer", link: true }]);
