@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-1923-3abfef7b";
+const VERSION = "20261219-1938-3e5e54ec";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -245,7 +245,7 @@ async function choixSauvegarde() {
 async function restauration(fresh) {
   const file = await pickFile(); if (!file) return fresh ? accueil() : false;
   const text = await file.text(); let parsed = null;
-  const key = await textScreen({ title: "Ta clé de récupération", sub: "Celle notée à la création, par groupes de 5 signes.", placeholder: "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX", button: "Ouvrir la sauvegarde", cancel: "Annuler",
+  const key = await textScreen({ title: "Ta clé de récupération", sub: "La clé qui va avec ce fichier (celle du compte qui l'a créé), par groupes de 5 signes. Ce n'est pas forcément celle de cette appli.", placeholder: "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX", button: "Ouvrir la sauvegarde", cancel: "Annuler",
     validate: async (k) => { try { parsed = await V.readBackup(text, k); return null; } catch (e) { return e.code === "format" ? "Ce fichier ne semble pas être une sauvegarde Feel Good." : "Cette clé ne correspond pas. Vérifie les signes, sans te presser."; } } });
   if (!key) return fresh ? accueil() : false;
   if (!fresh) {
@@ -339,6 +339,15 @@ function classer(t) {
   if (D.appris[n]) return D.appris[n];
   for (const c of CATS) if (c.mots.some((m) => n.includes(m))) return c.id;
   return "missions";
+}
+function ajoutScreen() {
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
+    <p>Choisis un pilier pour retrouver tes habitudes, ou écris directement ce que tu veux faire.</p>${chips()}
+    <h2>Ou écris autre chose</h2>
+    <form class="add" id="f-aj" style="margin-top:8px"><input id="in-aj" placeholder="Écrire une action…" autocomplete="off"><button aria-label="Continuer">${ico("go", 22, 2)}</button></form>`);
+  $("#b-back").onclick = back;
+  gate.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => ideesScreen(b.dataset.cat)));
+  $("#f-aj").onsubmit = (e) => { e.preventDefault(); const v = $("#in-aj").value.trim(); if (v) saisie(v, false); };
 }
 function saisie(texte, retour, catInit) {
   let tg = [], cat = catInit || classer(texte), rec = !!(D.idees && (D.idees[cat] || []).includes(texte));
@@ -542,7 +551,7 @@ function momentScreen(id) {
       sync(); stopRec(); const li = lienPropre(E.lien);
       if (E.lien.trim() && !li) { msg = "Ce lien ne semble pas valide."; rend(); return; }
       if (!E.text.trim() && !E.photos.length && !E.audio && !li) { msg = "Ajoute au moins quelques mots, une photo, un son ou un lien."; rend(); return; }
-      const o = ex || { id: newId(), jour: jourVu };
+      const o = ex || { id: newId(), jour: jourVu, t: Date.now() };
       Object.assign(o, { text: E.text.trim(), photos: E.photos, audio: E.audio, lien: li, tags: E.tags });
       if (!ex) D.moments.unshift(o);
       persist(); back();
@@ -580,7 +589,7 @@ function mur() {
   const liste = tous.filter((m) => (!murF.tag || (m.tags || []).includes(murF.tag)) && (!murF.type || type(m, murF.type)));
   const TYPES = [["", "Tout", "wall"], ["photo", "Photos", "image"], ["son", "Sons", "mic"], ["lien", "Liens", "link"], ["mot", "Mots", "pen"]];
   const fmt = (j) => { const [y, mo, d] = j.split("-").map(Number); return new Date(y, mo - 1, d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
-  const trie = [...liste].sort((a, b) => (b.jour || "").localeCompare(a.jour || ""));
+  const trie = [...liste].sort((a, b) => (b.jour || "").localeCompare(a.jour || "") || (b.t || 0) - (a.t || 0));
   return `<div class="sun"></div><h1>Mon mur</h1><p class="note" style="margin-top:0">Ce qui t'a fait du bien : mots, photos, sons, musiques. Pour te ressourcer.</p>
   <div class="ptabs wrap">${TYPES.map(([k, n, i]) => `<button class="${(murF.type || "") === k ? "on" : ""}" data-mf="type" data-v="${k}">${ico(i, 16)} ${n}</button>`).join("")}</div>
   ${(D.tags || []).length ? `<div class="ptabs wrap">${(D.tags || []).map((t) => `<button class="${murF.tag === t.id ? "on" : ""}" data-mf="tag" data-v="${t.id}">${ico(t.ic, 16)} ${esc(t.nom)}</button>`).join("")}</div>` : ""}
@@ -597,8 +606,10 @@ function mur() {
 /* ---------- Pages ---------- */
 const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
 function ligne(i) {
-  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? ico("check", 16, 2.4) : ""}</button><span class="label" data-t="${i.id}">${i.cat && catDe(i.cat) ? `<span class="cat" title="${catDe(i.cat).nom}">${ico(catDe(i.cat).ic, 15)}</span>` : ""}${esc(i.text)}</span><button class="x" data-d="${i.id}" aria-label="Retirer">${ico("x", 18)}</button></div>`;
+  const c = i.cat && catDe(i.cat), tg = tagsHtml(i.tags, 12);
+  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? ico("check", 16, 2.4) : ""}</button><span class="label" data-t="${i.id}"><span class="ltx">${esc(i.text)}</span>${c || tg ? `<span class="lsub">${c ? `<span class="cat">${ico(c.ic, 13)}${c.nom}</span>` : ""}${tg}</span>` : ""}</span><button class="x" data-d="${i.id}" aria-label="Retirer">${ico("x", 18)}</button></div>`;
 }
+const PROMPTS = ["Qu'est-ce qui t'a plu aujourd'hui ?", "Qu'est-ce qui t'a fait vibrer ?", "Un petit bonheur du jour ?", "Qui t'a fait sourire ?"];
 function jour() {
   const auj = jourVu === aujourdhui(), futur = jourVu > aujourdhui(), demain = deplacer(aujourdhui(), 1);
   const nDemain = D.items.filter((i) => (i.jour || "") === demain && !i.prive).length;
@@ -612,15 +623,12 @@ function jour() {
   <h1>${auj ? bonjour() : futur ? (jourVu === demain ? "Demain" : "À prévoir") : "Ce jour-là"}</h1>
   ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer quand tu veux.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
- ${auj && !reste.length && D.invite !== aujourdhui() ? `<div class="invite"><b>Qu'est-ce qui te tente aujourd'hui ?</b><p>Écris une action, elle sera rangée dans le bon pilier. Une seule chose suffit.</p>${chips()}<button class="link" data-a="pasauj" style="text-align:left;padding:8px 0 0">Pas aujourd'hui</button></div>` : ""}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
-  <h2>${auj ? "À ton rythme" : futur ? (jourVu === demain ? "Prévu pour demain" : "Prévu ce jour-là") : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Écris une action plus bas, ou ouvre un pilier pour retrouver tes habitudes." : futur ? "Rien pour l'instant. Écris une action ci-dessous." : "Rien."}</p>`}</div>
-  <h2 style="margin-top:22px">Mes piliers</h2>${chips()}
-  <form class="add" id="f-add"><input id="in-add" placeholder="Écrire une action…" autocomplete="off"><button aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>
+  <h2>${auj ? "Prévu aujourd'hui" : futur ? (jourVu === demain ? "Prévu pour demain" : "Prévu ce jour-là") : "Prévu, pas fait"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Touche « Ajouter une action » quand tu veux." : futur ? "Rien pour l'instant. Touche « Ajouter une action »." : "Rien."}</p>`}</div>
+  <button class="btn addbig" data-a="ajout">${ico("plus", 20, 2)} Ajouter une action</button>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
-  ${!futur ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.filter((m) => m.jour === jourVu).map((m) => `<div class="moment">${m.photos && m.photos.length ? `<img class="mth" src="${m.photos[0]}" alt="">` : ""}<span class="mt">${esc(m.text || (m.audio ? "Un son" : m.lien ? "Un lien" : "Une photo"))}${m.audio && m.text ? ` ${ico("mic", 13)}` : ""}${m.lien && m.text ? ` ${ico("link", 13)}` : ""}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("") || `<p class="vide">${auj ? "Un petit moment agréable à garder ?" : "Aucun moment noté ce jour-là."}</p>`}</div>
-  <button class="link" data-a="souvenir" style="text-align:left;padding:8px 0 0">${ico("image", 16)} Un souvenir avec photo, son ou lien</button>
-  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Un bon moment aujourd'hui…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button class="ghost" aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>` : ""}`;
+  ${!futur ? `<h2>Moments qui comptent</h2>${(() => { const ml = D.moments.filter((m) => m.jour === jourVu); return ml.length ? `<div class="card">${ml.map((m) => `<div class="moment">${m.photos && m.photos.length ? `<img class="mth" src="${m.photos[0]}" alt="">` : ""}<span class="mt">${esc(m.text || (m.audio ? "Un son" : m.lien ? "Un lien" : "Une photo"))}${m.audio && m.text ? ` ${ico("mic", 13)}` : ""}${m.lien && m.text ? ` ${ico("link", 13)}` : ""}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("")}</div>` : `<button class="momprompt" data-a="souvenir"><b>${auj ? PROMPTS[new Date().getDate() % PROMPTS.length] : "Un bon moment de ce jour-là ?"}</b><small>Un mot, une photo, un son, une musique…</small></button>`; })()}
+  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Écris-le ici, en quelques mots…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button type="button" class="ghost" data-a="souvenir" aria-label="Ajouter une photo, un son ou un lien">${ico("image", 22)}</button><button class="ghost" aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>` : ""}`;
 }
 function reglages() {
   const cur = document.body.dataset.theme, s = V.settings(), pin = V.hasPin();
@@ -657,6 +665,7 @@ async function action(a) {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
   } else if (a === "pasauj") { D.invite = aujourdhui(); persist();
+  } else if (a === "ajout") { ajoutScreen(); return;
   } else if (a === "cal") { calMois = null; calendrier(); return;
   } else if (a === "souvenir") { momentScreen(null); return;
   } else if (a === "etiq") { etiquettes(); return;
@@ -707,7 +716,7 @@ app.addEventListener("submit", (e) => {
   e.preventDefault();
   const add = e.target.id === "f-add", inp = add ? $("#in-add") : $("#in-mom"), v = inp.value.trim();
   if (v && add) { inp.value = ""; saisie(v, false); return; }
-  if (v) { D.moments.unshift({ id: newId(), text: v, jour: jourVu }); persist(); }
+  if (v) { D.moments.unshift({ id: newId(), text: v, jour: jourVu, t: Date.now() }); persist(); }
   render(); if (document.activeElement) document.activeElement.blur(); window.scrollTo(0, document.body.scrollHeight);
 });
 $("#tabs").addEventListener("click", (e) => {
