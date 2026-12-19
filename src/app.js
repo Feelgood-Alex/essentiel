@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2137-a1fde39a";
+const VERSION = "20261219-2141-2cdfe7fe";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -190,8 +190,8 @@ const CARTES = [
   { t: "Voir ce que tu fais déjà", h: `<p>Feel Good Essentiel est un petit carnet pour <b>alléger la charge mentale</b> : tout poser quelque part, voir ce qui est fait, garder ce qui fait du bien.</p><p>Pas de score, pas de série à tenir, pas de culpabilité. Une journée sans rien de noté reste une journée qui compte.</p>` },
   { t: "Pourquoi elle existe", h: `<p>Elle est née d'une période difficile, où l'on ne voit plus que ce qu'il reste à faire et où l'on oublie ce qui s'est bien passé.</p><p>Elle sert aussi à toute personne qui veut simplement <b>s'organiser sans se surcharger</b>, même quand tout va bien : une liste légère, et la mémoire de ce qui compte.</p>` },
   { t: "Inspirée de la TCC", h: `<p>Les thérapies cognitivo-comportementales (TCC) utilisent notamment l'<b>activation comportementale</b> : recommencer par de petites actions, sans attendre d'avoir la motivation, puis remarquer ce qui fait du bien.</p><p>Cette appli s'en inspire comme <b>outil d'organisation et de recul</b>. Elle ne soigne pas et ne remplace pas un professionnel de santé. En cas de détresse : 3114 (prévention du suicide), 15 ou 112 en urgence.</p>` },
-  { t: "Comment ça marche", h: `<p><b>Mon jour</b> : note ce que tu veux, coche quand c'est fait. Ce qui est fait s'affiche d'abord. Rien n'est obligatoire.</p><p>Avec les flèches ‹ › tu retrouves les jours passés. Un « Resté en idée » n'est jamais un échec.</p><p>Bientôt : <b>Highlights</b> (moments qui comptent), <b>Bilan</b> du soir, <b>Demain</b> et <b>Journal</b>.</p>` },
-  { t: "Rubriques facultatives et vie privée", h: `<p>Certaines rubriques plus privées (santé, habitudes, intimité) pourront être activées plus tard, <b>seulement si tu le veux</b>. Elles sont désactivées au départ, jamais sur l'écran d'accueil, et leur nom et leurs symboles sont à ton choix.</p><p>Tout reste <b>chiffré sur ton téléphone</b>, avec un code si tu le souhaites. Rien n'est envoyé ailleurs sans que tu le décides.</p>` }
+  { t: "Comment ça marche", h: `<p><b>Mon jour</b> : note ce que tu veux, coche quand c'est fait. Ce qui est fait s'affiche d'abord. Rien n'est obligatoire.</p><p>Avec les flèches ‹ › tu retrouves les jours passés. Un « Resté en idée » n'est jamais un échec.</p><p>Autour : les <b>moments qui comptent</b> et le <b>Mur</b> de souvenirs, le <b>Bilan</b> d'une semaine ou d'un mois, le <b>Journal</b>, une liste <b>En attente</b> pour ce qui n'a pas encore de jour, et des <b>piliers</b> que tu crées toi-même.</p>` },
+  { t: "Rubriques facultatives et vie privée", h: `<p>Deux volets plus privés, <b>addiction</b> et <b>sexualité</b>, existent dans Réglages, <b>seulement si tu veux les afficher</b>. Ils sont désactivés au départ et jamais sur l'écran d'accueil. Tu y choisis tes propres symboles, sans score ni notification.</p><p>Tout reste <b>chiffré sur ton téléphone</b>, avec un code si tu le souhaites. Rien n'est envoyé ailleurs sans que tu le décides.</p>` }
 ];
 async function presentation(relecture) {
   let i = 0;
@@ -699,13 +699,15 @@ function ideesScreen(catId) {
 
 
 const ETAPES = [
-  { ic: "sun", t: "Ta journée, sur une seule page", p: "Mon jour est ton point de départ. Tu y écris ce que tu veux faire, rien de plus : pas de durée, pas d'énergie à noter. Une seule chose suffit." },
-  { ic: "plus", t: "Écrire une action", p: "Tape-la dans « Écrire une action… ». L'appli la range toute seule dans un pilier. Si ce n'est pas le bon, tu le changes en un geste." },
-  { ic: "target", t: "Les quatre piliers", p: "Objectifs, Missions, Plaisir, Société. Au début, ils sont vides : ils se remplissent avec ce que tu écris, et c'est toi qui décides." },
-  { ic: "tick", t: "Une seule fois, ou qui revient", p: "En ajoutant une action, dis si elle revient souvent. Si oui, elle t'est reproposée dans son pilier. Sinon, elle disparaît après son jour." },
+  { ic: "sun", t: "Ta journée, sur une seule page", p: "Mon jour est ton point de départ. Tu y écris ce que tu veux faire, rien de plus : pas de durée, pas d'énergie à noter. Une seule chose suffit. Le calendrier en haut te laisse revoir ou préparer un autre jour." },
+  { ic: "plus", t: "Ajouter une action", p: "Touche « Ajouter une action », puis choisis un pilier ou écris librement. L'appli la range toute seule. Si ce n'est pas le bon pilier, tu le changes en un geste." },
+  { ic: "target", t: "Tes piliers, à ta façon", p: "Objectifs, Missions, Plaisir, Société au départ, mais ils sont à toi : dans Réglages > Mes piliers, tu en crées (par exemple « Rééducation de l'épaule »), tu renommes, tu changes le picto." },
+  { ic: "clock", t: "En attente", p: "Une chose à faire un jour, sans date ? Garde-la dans « En attente ». Quand tu en as envie, tu la places aujourd'hui, demain ou à une date choisie. Tu peux aussi y mettre une action déjà créée." },
   { ic: "check", t: "Cocher, ou laisser tomber", p: "Coche quand c'est fait. Une action qui ne te parle plus ? Retire-la avec la croix, sans culpabiliser. Chaque petit pas compte." },
   { ic: "moon", t: "Préparer demain", p: "Le soir, la carte « Préparer demain » t'invite à poser une ou deux choses pour le lendemain. Ça allège la tête." },
-  { ic: "pen", t: "Les moments qui comptent", p: "Note un bon moment de la journée. Tu peux le modifier ou le supprimer avec le crayon, et en ajouter à un jour passé avec les flèches." },
+  { ic: "pen", t: "Moments qui comptent et mur", p: "Note un bon moment, avec photos (jusqu'à 4), un son, un lien et des étiquettes. Le Mur les réunit, filtrables par type et par étiquette, avec un diaporama plein écran." },
+  { ic: "moon", t: "Bilan et Journal", p: "Le Bilan montre ce que tu as fait sur une semaine ou un mois : touche une case pour revoir la liste. Le Journal garde quelques lignes par jour, quand tu en as envie. Aucun score, aucune comparaison." },
+  { ic: "sliders", t: "Thèmes et volets facultatifs", p: "Six thèmes, dont un qui suit l'heure du jour. Dans Réglages, tu peux aussi afficher des volets facultatifs (addiction, sexualité) : suivi à ta façon, questionnaires, numéros d'aide. Désactivés par défaut." },
   { ic: "lock", t: "Tout reste chez toi", p: "Tes données sont chiffrées sur ton téléphone. Un code (ou Face ID) protège l'ouverture, et la sauvegarde se fait dans Réglages. Garde bien ta clé de récupération." }
 ];
 function visite(i = 0) {
@@ -1047,7 +1049,7 @@ function reglages() {
     <button class="setrow" data-a="export"><span>Faire une sauvegarde<br><small>Un fichier chiffré à ranger où tu veux</small></span><span>→</span></button>
     <button class="setrow" data-a="import"><span>Restaurer une sauvegarde</span><span>→</span></button></div>
   <p class="note">Sans sauvegarde, perdre le téléphone fait perdre les données. Le fichier s'ouvre seulement avec ta clé de récupération.</p>
-  <h2>À propos</h2><div class="card"><button class="setrow" data-a="visite"><span>Visite guidée<br><small>Comment l'appli fonctionne, pas à pas</small></span><span>Lancer</span></button>
+  <h2>À propos</h2><div class="card"><button class="setrow" data-a="visite"><span>Visite guidée<br><small>Les grandes fonctions, pas à pas</small></span><span>Lancer</span></button>
     <button class="setrow" data-a="intro"><span>Revoir la présentation<br><small>À quoi sert l'appli, la TCC, les rubriques facultatives</small></span><span>Voir</span></button></div>
   <p class="note" style="text-align:center">Version ${VERSION}</p>
   <h2>Mes données</h2><div class="card"><button class="setrow danger" data-a="wipe"><span>Effacer toutes mes données</span></button></div>`;
