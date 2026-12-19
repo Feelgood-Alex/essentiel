@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2110-acdbb976";
+const VERSION = "20261219-2111-80e3d954";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -623,13 +623,17 @@ function visionneuse(photos, debut) {
   document.body.appendChild(v); document.body.classList.add("viewing");
   const tr = v.querySelector(".vtrack"), cnt = v.querySelector(".vcnt"), idx = () => Math.round(tr.scrollLeft / tr.clientWidth);
   const maj = () => { if (cnt) cnt.textContent = `${idx() + 1} / ${photos.length}`; };
-  const fin = () => { v.remove(); document.body.classList.remove("viewing"); document.removeEventListener("keydown", cle); };
+  const fin = () => { window.removeEventListener("resize", recadrer); window.removeEventListener("orientationchange", recadrer); v.remove(); document.body.classList.remove("viewing"); document.removeEventListener("keydown", cle); };
   const aller = (n) => tr.scrollTo({ left: Math.max(0, Math.min(photos.length - 1, n)) * tr.clientWidth, behavior: "smooth" });
   const cle = (e) => { if (e.key === "Escape") fin(); else if (e.key === "ArrowRight") aller(idx() + 1); else if (e.key === "ArrowLeft") aller(idx() - 1); };
   document.addEventListener("keydown", cle);
   v.querySelector(".vclose").onclick = fin;
   const pv = v.querySelector(".vprev"), nx = v.querySelector(".vnext"); if (pv) { pv.onclick = () => aller(idx() - 1); nx.onclick = () => aller(idx() + 1); }
   tr.addEventListener("scroll", maj); tr.querySelectorAll(".vslide").forEach((d) => (d.onclick = (e) => { if (e.target === d) fin(); }));
+  let courant = debut;
+  tr.addEventListener("scroll", () => { courant = idx(); });
+  const recadrer = () => { tr.scrollLeft = courant * tr.clientWidth; };
+  window.addEventListener("resize", recadrer); window.addEventListener("orientationchange", recadrer);
   tr.scrollLeft = debut * tr.clientWidth; maj();
 }
 function momentScreen(id) {
