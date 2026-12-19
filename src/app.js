@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2107-12ab45b1";
+const VERSION = "20261219-2110-acdbb976";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -85,6 +85,12 @@ const IC = {
   cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   chevl: '<path d="M15 6l-6 6 6 6"/>',
+  body: '<circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M7 10l5 1 5-1M9 21l3-7 3 7"/>',
+  pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+  dumbbell: '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
+  pill: '<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.6 8.8l5.2 6.2"/>',
+  euro: '<path d="M17 7a6 6 0 1 0 0 10M5 10h8M5 14h8"/>',
+  car: '<path d="M5 16v-5l2-5h10l2 5v5zM5 16v2M19 16v2M5 12h14"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'
 };
 const ico = (n, z = 22, w = 1.7) => `<svg class="i" viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -277,7 +283,7 @@ async function verrou() {
   }
   hideGate(); ouvrir();
 }
-function ouvrir() { view = "jour"; jourVu = aujourdhui(); migrerCats(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
+function ouvrir() { view = "jour"; jourVu = aujourdhui(); syncPiliers(); migrerCats(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (!V.exists() || !V.hasPin()) return;
@@ -334,14 +340,20 @@ function migrerCats() {
   if (D.moments.some((m) => typeof m === "string")) { D.moments = D.moments.map((m) => (typeof m === "string" ? { id: newId(), text: m, jour: aujourdhui() } : m)); ch = true; }
   if (ch) persist();
 }
+const CATS_BASE = CATS.map((c) => ({ id: c.id, nom: c.nom, sous: c.sous, ic: c.ic, mots: [...c.mots] }));
+function syncPiliers() { const src = D && D.piliers && D.piliers.length ? D.piliers : CATS_BASE; CATS.length = 0; src.forEach((c) => CATS.push(c)); }
+function piliersEdit() { if (!D.piliers) D.piliers = CATS_BASE.map((c) => ({ ...c, mots: [...c.mots] })); return D.piliers; }
 const catDe = (id) => CATS.find((c) => c.id === id);
-const chips = () => `<div class="piliers">${CATS.map((c) => `<button class="pilier" data-cat="${c.id}" data-p="${c.id}"><span class="ico">${ico(c.ic, 22)}</span><b>${c.nom}</b><small>${c.sous}</small></button>`).join("")}</div>`;
+const chips = () => `<div class="piliers">${CATS.map((c) => `<button class="pilier" data-cat="${c.id}" data-p="${c.id}"><span class="ico">${ico(c.ic, 22)}</span><b>${esc(c.nom)}</b>${c.sous ? `<small>${esc(c.sous)}</small>` : ""}</button>`).join("")}</div>`;
 
 function classer(t) {
   const n = t.toLowerCase().trim(); D.appris = D.appris || {};
-  if (D.appris[n]) return D.appris[n];
-  for (const c of CATS) if (c.mots.some((m) => n.includes(m))) return c.id;
-  return "missions";
+  if (D.appris[n] && catDe(D.appris[n])) return D.appris[n];
+  for (const c of CATS) {
+    const jetons = c.nom.toLowerCase().split(/[\s'’-]+/).filter((w) => w.length >= 5);
+    if ((c.mots || []).some((m) => n.includes(m)) || jetons.some((m) => n.includes(m))) return c.id;
+  }
+  return catDe("missions") ? "missions" : CATS[0].id;
 }
 function actionScreen(id) {
   const it = D.items.find((x) => x.id === id); if (!it) return;
@@ -352,13 +364,14 @@ function actionScreen(id) {
     sync();
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Modifier l'action</h1>
       <input class="field" id="ac-tx" value="${esc(E.text)}" autocomplete="off" style="margin-top:0">
-      <h2>Pilier</h2><div class="ptabs wrap">${CATS.map((x) => `<button class="${x.id === E.cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${x.nom}</button>`).join("")}</div>
+      <h2>Pilier</h2><div class="ptabs wrap">${CATS.map((x) => `<button class="${x.id === E.cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}<button data-pnew="1">${ico("plus", 16)} Nouveau</button></div>
       <h2>Quel jour ?</h2><input class="field" id="ac-jour" type="date" value="${E.jour}" style="margin-top:0">
       <h2>Cette action…</h2><div class="ptabs wrap"><button class="${!E.rec ? "on" : ""}" data-r="0">Une seule fois</button><button class="${E.rec ? "on" : ""}" data-r="1">Revient souvent</button></div>
       <h2>Étiquettes</h2>${pickerTags(E.tags)}
       <div class="grow" style="min-height:20px"></div><button class="btn" id="ac-ok">Enregistrer</button><button class="link" id="ac-del" style="color:#C0563B">Supprimer cette action</button>`);
     $("#b-back").onclick = back;
     gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { E.cat = b.dataset.pc; rend(); }));
+    gate.querySelector("[data-pnew]").onclick = () => { sync(); pilierForm(null, (nid) => { if (nid) E.cat = nid; rend(); }); };
     gate.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { E.rec = b.dataset.r === "1"; rend(); }));
     bindTags(E.tags, rend, () => { sync(); etiquetteForm(null, (nid) => { if (nid) E.tags.push(nid); rend(); }); });
     $("#ac-ok").onclick = () => {
@@ -373,12 +386,58 @@ function actionScreen(id) {
   };
   rend();
 }
+const PICTOS_PIL = ["target", "tick", "music", "users", "body", "pulse", "dumbbell", "pill", "euro", "car", "home", "book", "heart", "run", "coffee", "star", "leaf", "camera", "gift", "paw", "plane", "flower", "briefcase", "smile", "sun", "moon", "spark", "note"];
+function pilierForm(id, retour) {
+  const ex = id ? catDe(id) : null; let ic = ex ? ex.ic : "star";
+  const rend = () => {
+    const nom = $("#pi-nom") ? $("#pi-nom").value : ex ? ex.nom : "", sous = $("#pi-sous") ? $("#pi-sous").value : ex ? ex.sous || "" : "";
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${ex ? "Modifier le pilier" : "Nouveau pilier"}</h1>
+      <input class="field" id="pi-nom" maxlength="30" placeholder="Son nom (ex. Rééducation de l'épaule)" value="${esc(nom)}" autocomplete="off" style="margin-top:6px">
+      <input class="field" id="pi-sous" maxlength="40" placeholder="Une phrase courte (facultatif)" value="${esc(sous)}" autocomplete="off">
+      <h2>Son picto</h2><div class="pictos">${[...new Set([ic, ...PICTOS_PIL])].map((p) => `<button class="${p === ic ? "on" : ""}" data-pi="${p}" aria-label="${p}">${ico(p, 24)}</button>`).join("")}</div>
+      <p class="note">Les actions dont le texte contient un mot du nom seront rangées ici automatiquement.</p>
+      <div class="grow"></div><button class="btn" id="pi-ok">${ex ? "Enregistrer" : "Créer"}</button>${ex && CATS.length > 1 ? `<button class="link" id="pi-del" style="color:#C0563B">Supprimer ce pilier</button>` : ""}`);
+    $("#b-back").onclick = () => retour();
+    gate.querySelectorAll("[data-pi]").forEach((b) => (b.onclick = () => { ic = b.dataset.pi; rend(); }));
+    $("#pi-ok").onclick = () => {
+      const v = $("#pi-nom").value.trim(); if (!v) { $("#pi-nom").focus(); return; }
+      const l = piliersEdit(), sousV = $("#pi-sous").value.trim();
+      let nid = id;
+      if (ex) { const c = l.find((x) => x.id === id); c.nom = v; c.ic = ic; c.sous = sousV; } else { nid = newId(); l.push({ id: nid, nom: v, sous: sousV, ic, mots: [] }); }
+      persist(); syncPiliers(); retour(ex ? undefined : nid);
+    };
+    if ($("#pi-del")) $("#pi-del").onclick = () => {
+      const n = D.items.filter((i) => i.cat === id).length;
+      show(`<div class="sun"></div><h1>Supprimer « ${esc(ex.nom)} » ?</h1><p>${n ? `Tes ${n} action${n > 1 ? "s" : ""} dans ce pilier ${n > 1 ? "sont conservées" : "est conservée"} : ${n > 1 ? "elles passeront" : "elle passera"} dans « Autres ». ` : ""}Les actions habituelles de ce pilier seront retirées de sa liste.</p><div class="grow"></div><button class="btn danger-btn" id="d-yes">Oui, supprimer</button><button class="link" id="d-no">Garder</button>`);
+      $("#d-no").onclick = rend;
+      $("#d-yes").onclick = () => {
+        D.piliers = piliersEdit().filter((x) => x.id !== id);
+        D.items.forEach((i) => { if (i.cat === id) delete i.cat; });
+        if (D.idees) delete D.idees[id];
+        if (D.appris) for (const k of Object.keys(D.appris)) if (D.appris[k] === id) delete D.appris[k];
+        persist(); syncPiliers(); retour();
+      };
+    };
+  };
+  rend();
+}
+function piliersScreen() {
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Mes piliers</h1>
+    <p>Ajoute les tiens (par exemple « Rééducation de l'épaule »), renomme-les ou change leur picto. Tes actions déjà faites ne bougent pas.</p>
+    <div class="card">${CATS.map((c) => `<button class="setrow" data-pe="${c.id}"><span style="display:flex;gap:10px;align-items:center">${ico(c.ic, 20)}${esc(c.nom)}</span><span>Modifier</span></button>`).join("")}</div>
+    <div class="grow"></div><button class="btn" id="pe-new">Nouveau pilier</button>`);
+  $("#b-back").onclick = back;
+  gate.querySelectorAll("[data-pe]").forEach((b) => (b.onclick = () => pilierForm(b.dataset.pe, () => piliersScreen())));
+  $("#pe-new").onclick = () => pilierForm(null, () => piliersScreen());
+}
 function ajoutScreen() {
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
     <p>Choisis un pilier pour retrouver tes habitudes, ou écris directement ce que tu veux faire.</p>${chips()}
+    <button class="link" id="aj-new" style="text-align:left;padding:10px 0 0">${ico("plus", 16)} Créer un pilier</button>
     <h2>Ou écris autre chose</h2>
     <form class="add" id="f-aj" style="margin-top:8px"><input id="in-aj" placeholder="Écrire une action…" autocomplete="off"><button aria-label="Continuer">${ico("go", 22, 2)}</button></form>`);
   $("#b-back").onclick = back;
+  $("#aj-new").onclick = () => pilierForm(null, () => ajoutScreen());
   gate.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => ideesScreen(b.dataset.cat)));
   $("#f-aj").onsubmit = (e) => { e.preventDefault(); const v = $("#in-aj").value.trim(); if (v) saisie(v, false); };
 }
@@ -388,7 +447,7 @@ function saisie(texte, retour, catInit) {
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button>
       <h1>${esc(texte)}</h1>
       <h2>Dans quel pilier ?</h2>
-      <div class="ptabs wrap">${CATS.map((x) => `<button class="${x.id === cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${x.nom}</button>`).join("")}</div>
+      <div class="ptabs wrap">${CATS.map((x) => `<button class="${x.id === cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}<button data-pnew="1">${ico("plus", 16)} Nouveau</button></div>
       <p class="note">Choisi pour toi. Change-le si ça ne convient pas.</p>
       <h2>Cette action…</h2>
       <div class="ptabs wrap"><button class="${!rec ? "on" : ""}" data-r="0">Une seule fois</button><button class="${rec ? "on" : ""}" data-r="1">Revient souvent</button></div>
@@ -398,6 +457,7 @@ function saisie(texte, retour, catInit) {
     bindTags(tg, rend, () => etiquetteForm(null, (nid) => { if (nid) tg.push(nid); rend(); }));
     $("#b-back").onclick = back;
     gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { cat = b.dataset.pc; rend(); }));
+    gate.querySelector("[data-pnew]").onclick = () => pilierForm(null, (nid) => { if (nid) cat = nid; rend(); });
     gate.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { rec = b.dataset.r === "1"; rend(); }));
     $("#s-ok").onclick = () => {
       D.items.push({ id: newId(), text: texte, done: false, jour: jourVu, cat, tags: tg });
@@ -418,8 +478,8 @@ function ideesScreen(catId) {
     const toutes = perso.map((t) => ({ t, perso: true }));
     const trouve = (t) => D.items.find((i) => jr(i) && i.cat === catId && i.text === t);
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button>
-      <div class="ptabs">${CATS.map((x) => `<button class="${x.id === catId ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${x.nom}</button>`).join("")}</div>
-      <h1>${c.nom}</h1><p>${toutes.length ? "Tes actions habituelles. Touche-en une pour l'ajouter à ta journée, touche-la encore pour la retirer. La croix l'enlève de la liste." : "Rien ici pour l'instant. Écris une action ci-dessous : si tu dis qu'elle revient souvent, elle sera reproposée ici."}</p>
+      <div class="ptabs">${CATS.map((x) => `<button class="${x.id === catId ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>
+      <h1>${esc(c.nom)}</h1><p>${toutes.length ? "Tes actions habituelles. Touche-en une pour l'ajouter à ta journée, touche-la encore pour la retirer. La croix l'enlève de la liste." : "Rien ici pour l'instant. Écris une action ci-dessous : si tu dis qu'elle revient souvent, elle sera reproposée ici."}</p>
       <div class="ideas">${toutes.map((x, k) => `<div class="ideaw"><button class="idea ${trouve(x.t) ? "added" : ""}" data-k="${k}"><span>${ico(trouve(x.t) ? "check" : "plus", 18, 2)}</span> ${esc(x.t)}</button><button class="hide" data-h="${k}" aria-label="Retirer cette idée de la liste" title="Retirer cette idée de la liste">${ico("x", 18)}</button></div>`).join("")}</div>
       ${cachees.length ? `<button class="link" id="b-show" style="text-align:left;padding:0 0 10px">Réafficher les idées retirées (${cachees.length})</button>` : ""}
       <form class="add" id="f-idee"><input id="in-idee" placeholder="Écrire une action…" autocomplete="off"><button aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>
@@ -684,7 +744,7 @@ function bilanPage() {
   <div class="bphrase">${phrase}</div>
   <div class="bstats"><button data-bl="actions"><b>${n}</b><small>action${n > 1 ? "s" : ""} faite${n > 1 ? "s" : ""} sur ${actifs} jour${actifs > 1 ? "s" : ""}</small></button><button data-bl="moments"><b>${moments.length}</b><small>moment${moments.length > 1 ? "s" : ""} qui compte${moments.length > 1 ? "nt" : ""}${photos ? ` · ${photos} photo${photos > 1 ? "s" : ""}` : ""}</small></button><button data-bl="journal"><b>${ecrits}</b><small>jour${ecrits > 1 ? "s" : ""} écrit${ecrits > 1 ? "s" : ""} dans le journal</small></button></div>
   <p class="note" style="margin:8px 2px 0">Touche une case pour revoir la liste.</p>
-  ${n ? `<h2>Par pilier</h2><div class="card">${[...CATS.map((c) => [c.id, c.nom, c.ic]), ["autres", "Autres", "spark"]].filter(([id]) => parCat[id]).map(([id, nom, ic]) => `<button class="pbar" data-bl="actions:${id}"><span class="pn">${ico(ic, 18)}${nom}</span><span class="pt"><i style="width:${Math.round((parCat[id] / maxC) * 100)}%"></i></span><b>${parCat[id]}</b></button>`).join("")}</div>` : ""}
+  ${n ? `<h2>Par pilier</h2><div class="card">${[...CATS.map((c) => [c.id, c.nom, c.ic]), ["autres", "Autres", "spark"]].filter(([id]) => parCat[id]).map(([id, nom, ic]) => `<button class="pbar" data-bl="actions:${id}"><span class="pn">${ico(ic, 18)}${esc(nom)}</span><span class="pt"><i style="width:${Math.round((parCat[id] / maxC) * 100)}%"></i></span><b>${parCat[id]}</b></button>`).join("")}</div>` : ""}
   ${Object.keys(parTag).length ? `<h2>Étiquettes</h2><div class="stg" style="gap:8px">${Object.entries(parTag).sort((a, b) => b[1] - a[1]).map(([t, c]) => `<span class="tg">${ico(tagDe(t).ic, 14)}${esc(tagDe(t).nom)} · ${c}</span>`).join("")}</div>` : ""}
   <p class="note" style="text-align:center;margin-top:22px">Ce bilan est là pour te rappeler ce que tu as déjà fait, pas pour te noter.</p>`;
 }
@@ -694,9 +754,9 @@ function bilanListe(cle) {
   let titreE = "", corps = "";
   if (type === "actions") {
     const faits = D.items.filter((i) => !i.prive && i.done && dans(i.jour || auj) && (!cat || (cat === "autres" ? !(i.cat && catDe(i.cat)) : i.cat === cat)));
-    titreE = cat ? (cat === "autres" ? "Autres actions" : catDe(cat).nom) : "Actions faites";
+    titreE = cat ? (cat === "autres" ? "Autres actions" : esc(catDe(cat) ? catDe(cat).nom : "Pilier")) : "Actions faites";
     const groupes = [...CATS.map((c) => [c.id, c.nom, c.ic]), ["autres", "Autres", "spark"]].map(([id, nom, ic]) => [nom, ic, faits.filter((i) => (i.cat && catDe(i.cat) ? i.cat : "autres") === id)]).filter((g) => g[2].length);
-    corps = groupes.length ? groupes.map(([nom, ic, l]) => `${cat ? "" : `<h2 style="display:flex;align-items:center;gap:8px">${ico(ic, 16)}${nom}</h2>`}<div class="card">${l.sort((a, b) => (b.jour || auj).localeCompare(a.jour || auj)).map((i) => `<div class="row done"><span class="check">${ico("check", 16, 2.4)}</span><span class="label"><span class="ltx">${esc(i.text)}</span><span class="lsub">${fmt(i.jour || auj)}${tagsHtml(i.tags, 12)}</span></span></div>`).join("")}</div>`).join("") : `<p class="vide">Rien ici sur cette période.</p>`;
+    corps = groupes.length ? groupes.map(([nom, ic, l]) => `${cat ? "" : `<h2 style="display:flex;align-items:center;gap:8px">${ico(ic, 16)}${esc(nom)}</h2>`}<div class="card">${l.sort((a, b) => (b.jour || auj).localeCompare(a.jour || auj)).map((i) => `<div class="row done"><span class="check">${ico("check", 16, 2.4)}</span><span class="label"><span class="ltx">${esc(i.text)}</span><span class="lsub">${fmt(i.jour || auj)}${tagsHtml(i.tags, 12)}</span></span></div>`).join("")}</div>`).join("") : `<p class="vide">Rien ici sur cette période.</p>`;
   } else if (type === "moments") {
     const l = D.moments.filter((x) => dans(x.jour || "")).sort((a, b) => (b.jour || "").localeCompare(a.jour || "") || (b.t || 0) - (a.t || 0));
     titreE = "Moments qui comptent";
@@ -744,7 +804,7 @@ function choixJourJournal() {
 const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
 function ligne(i) {
   const c = i.cat && catDe(i.cat), tg = tagsHtml(i.tags, 12);
-  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? ico("check", 16, 2.4) : ""}</button><span class="label" data-e="${i.id}"><span class="ltx">${esc(i.text)}</span>${c || tg ? `<span class="lsub">${c ? `<span class="cat">${ico(c.ic, 13)}${c.nom}</span>` : ""}${tg}</span>` : ""}</span><button class="x" data-d="${i.id}" aria-label="Retirer">${ico("x", 18)}</button></div>`;
+  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? ico("check", 16, 2.4) : ""}</button><span class="label" data-e="${i.id}"><span class="ltx">${esc(i.text)}</span>${c || tg ? `<span class="lsub">${c ? `<span class="cat">${ico(c.ic, 13)}${esc(c.nom)}</span>` : ""}${tg}</span>` : ""}</span><button class="x" data-d="${i.id}" aria-label="Retirer">${ico("x", 18)}</button></div>`;
 }
 const PROMPTS = ["Qu'est-ce qui t'a plu aujourd'hui ?", "Qu'est-ce qui t'a fait vibrer ?", "Un petit bonheur du jour ?", "Qui t'a fait sourire ?"];
 function jour() {
@@ -774,6 +834,7 @@ function reglages() {
   return `<h1>Réglages</h1><h2>Apparence</h2><p class="note" style="margin-top:0">Choisis les couleurs qui te ressemblent. Tu peux changer quand tu veux.</p>
   <div class="themes" style="margin-top:14px">${THEMES.map((t) => `<button class="theme ${t.id === cur ? "sel" : ""}" data-theme-id="${t.id}"><div class="sw" style="background:${t.prev || t.bg}"><i style="background:${t.sun}"></i><b style="background:${t.accent}"></b></div><strong>${t.nom}</strong><small>${t.desc}</small></button>`).join("")}</div>
   ${installee() ? "" : `<h2>Installation</h2><div class="card"><button class="setrow" data-a="install"><span>Ajouter à l'écran d'accueil<br><small>Pour avoir l'icône et ouvrir en plein écran</small></span><span>Voir</span></button></div>`}
+  <h2>Piliers</h2><div class="card"><button class="setrow" data-a="pil"><span>Mes piliers<br><small>Ajouter, renommer, changer le picto</small></span><span>Voir</span></button></div>
   <h2>Étiquettes</h2><div class="card"><button class="setrow" data-a="etiq"><span>Mes étiquettes<br><small>Créer, renommer, choisir un picto</small></span><span>Voir</span></button></div>
   <h2>Météo</h2><div class="card"><button class="setrow" data-a="ville"><span>Ville<br><small>${D.weather ? esc(D.weather.nom) : "Aucune : la météo n'est pas affichée"}</small></span><span>${D.weather ? "Changer" : "Choisir"}</span></button>${D.weather ? `<button class="setrow" data-a="noville"><span>Retirer la météo</span></button>` : ""}</div>
   <h2>Verrouillage</h2><div class="card">
@@ -816,6 +877,7 @@ async function action(a) {
   } else if (a === "cal") { calMois = null; calendrier(); return;
   } else if (a === "souvenir") { momentScreen(null); return;
   } else if (a === "etiq") { etiquettes(); return;
+  } else if (a === "pil") { piliersScreen(); return;
   } else if (a === "visite") { visite(0); return;
   } else if (a === "intro") { await presentation(true);
   } else if (a === "install") { await guideInstall();
