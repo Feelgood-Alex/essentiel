@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2132-56913792";
+const VERSION = "20261219-2135-f6a3da61";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -85,6 +85,7 @@ const IC = {
   cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   chevl: '<path d="M15 6l-6 6 6 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   body: '<circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M7 10l5 1 5-1M9 21l3-7 3 7"/>',
   pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
   dumbbell: '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
@@ -344,7 +345,7 @@ const CATS_BASE = CATS.map((c) => ({ id: c.id, nom: c.nom, sous: c.sous, ic: c.i
 function syncPiliers() { const src = D && D.piliers && D.piliers.length ? D.piliers : CATS_BASE; CATS.length = 0; src.forEach((c) => CATS.push(c)); }
 function piliersEdit() { if (!D.piliers) D.piliers = CATS_BASE.map((c) => ({ ...c, mots: [...c.mots] })); return D.piliers; }
 const catDe = (id) => CATS.find((c) => c.id === id);
-const chips = () => `<div class="piliers">${CATS.map((c) => `<button class="pilier" data-cat="${c.id}" data-p="${c.id}"><span class="ico">${ico(c.ic, 22)}</span><b>${esc(c.nom)}</b>${c.sous ? `<small>${esc(c.sous)}</small>` : ""}</button>`).join("")}</div>`;
+const chips = () => `<div class="piliers">${CATS.map((c) => `<button class="pilier" data-cat="${c.id}" data-p="${c.id}"><span class="ico">${ico(c.ic, 22)}</span><b>${esc(c.nom)}</b>${c.sous ? `<small>${esc(c.sous)}</small>` : ""}</button>`).join("")}<button class="pilier" data-att="1" data-p="attente"><span class="ico">${ico("clock", 22)}</span><b>En attente</b><small>${attList().length ? attList().length + " en réserve" : "Pour plus tard"}</small></button></div>`;
 
 function classer(t) {
   const n = t.toLowerCase().trim(); D.appris = D.appris || {};
@@ -368,7 +369,8 @@ function actionScreen(id) {
       <h2>Quel jour ?</h2><input class="field" id="ac-jour" type="date" value="${E.jour}" style="margin-top:0">
       <h2>Cette action…</h2><div class="ptabs wrap"><button class="${!E.rec ? "on" : ""}" data-r="0">Une seule fois</button><button class="${E.rec ? "on" : ""}" data-r="1">Revient souvent</button></div>
       <h2>Étiquettes</h2>${pickerTags(E.tags)}
-      <div class="grow" style="min-height:20px"></div><button class="btn" id="ac-ok">Enregistrer</button><button class="link" id="ac-del" style="color:#C0563B">Supprimer cette action</button>`);
+      <div class="grow" style="min-height:20px"></div><button class="btn" id="ac-ok">Enregistrer</button>${it.done ? "" : `<button class="link" id="ac-att">Mettre en attente</button>`}<button class="link" id="ac-del" style="color:#C0563B">Supprimer cette action</button>`);
+    if ($("#ac-att")) $("#ac-att").onclick = () => { sync(); attList().push({ id: it.id, text: E.text.trim() || it.text, cat: E.cat, tags: E.tags, t: Date.now() }); D.items = D.items.filter((x) => x.id !== it.id); persist(); back(); };
     $("#b-back").onclick = back;
     gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { E.cat = b.dataset.pc; rend(); }));
     gate.querySelector("[data-pnew]").onclick = () => { sync(); pilierForm(null, (nid) => { if (nid) E.cat = nid; rend(); }); };
@@ -583,6 +585,42 @@ function espaceAide() {
   gate.querySelectorAll("[data-ld]").forEach((b) => (b.onclick = () => { E.liens = E.liens.filter((l) => l.id !== b.dataset.ld); persist(); espaceAide(); }));
   $("#ln-ok").onclick = () => { const n = $("#ln-n").value.trim(); let u = $("#ln-u").value.trim(); if (u && !/^https?:\/\//i.test(u)) u = "https://" + u; try { if (!n || !/^https?:$/.test(new URL(u).protocol)) throw 0; } catch { $("#ln-n").focus(); return; } (E.liens = E.liens || []).push({ id: newId(), n, u }); persist(); espaceAide(); };
 }
+/* ---------- En attente ---------- */
+const attList = () => (D.attente = D.attente || []);
+function attenteScreen() {
+  const L = attList(), pil = (i) => (catDe(i.cat) ? catDe(i.cat) : null);
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>En attente</h1>
+    <p>Ce qui est noté quelque part, sans date, en attendant le bon moment. Rien ne presse.</p>
+    <form class="add" id="f-att" style="margin-top:8px"><input id="in-att" placeholder="Ajouter une chose en attente…" autocomplete="off"><button aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>
+    ${L.length ? `<div class="card" style="margin-top:14px">${[...L].reverse().map((i) => `<button class="row" data-at="${i.id}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="label"><span class="ltx">${esc(i.text)}</span><span class="lsub">${pil(i) ? esc(pil(i).nom) : ""}${tagsHtml(i.tags, 12)}</span></span><span style="color:var(--muted)">›</span></button>`).join("")}</div>` : `<p class="vide">Rien en attente pour l'instant. Tout ce que tu notes ici reste à l'abri jusqu'à ce que tu en aies envie.</p>`}<div class="grow"></div>`);
+  $("#b-back").onclick = back;
+  $("#f-att").onsubmit = (e) => { e.preventDefault(); const v = $("#in-att").value.trim(); if (!v) return; L.push({ id: newId(), text: v, cat: classer(v), tags: [], t: Date.now() }); persist(); attenteScreen(); };
+  gate.querySelectorAll("[data-at]").forEach((b) => (b.onclick = () => attenteItem(b.dataset.at)));
+}
+function attenteItem(id) {
+  const L = attList(), it = L.find((x) => x.id === id); if (!it) return attenteScreen();
+  const sortir = (jour) => { L.splice(L.indexOf(it), 1); D.items.push({ id: it.id, text: it.text, done: false, jour, cat: it.cat, tags: it.tags || [] }); persist(); back(); };
+  const rend = () => {
+    const tx = $("#at-tx") ? $("#at-tx").value : it.text;
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour à la liste</button><h1>En attente</h1>
+      <input class="field" id="at-tx" value="${esc(tx)}" autocomplete="off" style="margin-top:0">
+      <h2>Pilier</h2><div class="ptabs wrap">${CATS.map((x) => `<button class="${x.id === it.cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>
+      <h2>La faire quand ?</h2><div class="ptabs wrap"><button data-q="auj">Aujourd'hui</button><button data-q="dem">Demain</button></div>
+      <input class="field" id="at-jour" type="date" min="${aujourdhui()}" style="margin-top:8px"><button class="link" id="at-j" style="text-align:left">Choisir ce jour</button>
+      <div class="grow" style="min-height:20px"></div><button class="btn" id="at-ok">Enregistrer</button><button class="link" id="at-del" style="color:#C0563B">Supprimer</button>`);
+    $("#b-back").onclick = attenteScreen;
+    gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { it.text = $("#at-tx").value.trim() || it.text; it.cat = b.dataset.pc; persist(); rend(); }));
+    gate.querySelector("[data-q=auj]").onclick = () => { it.text = $("#at-tx").value.trim() || it.text; sortir(aujourdhui()); };
+    gate.querySelector("[data-q=dem]").onclick = () => { it.text = $("#at-tx").value.trim() || it.text; sortir(deplacer(aujourdhui(), 1)); };
+    $("#at-j").onclick = () => { const j = $("#at-jour").value; if (!j) { $("#at-jour").focus(); return; } it.text = $("#at-tx").value.trim() || it.text; sortir(j); };
+    $("#at-ok").onclick = () => { it.text = $("#at-tx").value.trim() || it.text; persist(); attenteScreen(); };
+    $("#at-del").onclick = () => {
+      show(`<div class="sun"></div><h1>Supprimer cette chose ?</h1><p>« ${esc(it.text)} » sera retirée de la liste. Cette action est définitive.</p><div class="grow"></div><button class="btn danger-btn" id="d-yes">Oui, supprimer</button><button class="link" id="d-no">Garder</button>`);
+      $("#d-no").onclick = rend; $("#d-yes").onclick = () => { L.splice(L.indexOf(it), 1); persist(); attenteScreen(); };
+    };
+  };
+  rend();
+}
 function ajoutScreen() {
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
     <p>Choisis un pilier pour retrouver tes habitudes, ou écris directement ce que tu veux faire.</p>${chips()}
@@ -592,6 +630,7 @@ function ajoutScreen() {
   $("#b-back").onclick = back;
   $("#aj-new").onclick = () => pilierForm(null, () => ajoutScreen());
   gate.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => ideesScreen(b.dataset.cat)));
+  gate.querySelectorAll("[data-att]").forEach((b) => (b.onclick = attenteScreen));
   $("#f-aj").onsubmit = (e) => { e.preventDefault(); const v = $("#in-aj").value.trim(); if (v) saisie(v, false); };
 }
 function saisie(texte, retour, catInit) {
@@ -976,6 +1015,7 @@ function jour() {
   <div class="hero"><div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date"><button class="calbtn" data-a="cal" aria-label="Ouvrir le calendrier">${ico("cal", 18)}<span>${date.charAt(0).toUpperCase() + date.slice(1)}</span></button></p><button data-nav="1" aria-label="Jour suivant">›</button></div>
   <div class="hrow"><h1>${auj ? bonjour() : futur ? (jourVu === demain ? "Demain" : "À prévoir") : "Ce jour-là"}</h1>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div></div>
   ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
+  ${auj ? `<button class="demain" data-a="attente"><span class="ico">${ico("clock", 22)}</span><span class="tx"><b>En attente</b><small>${attList().length ? attList().length + " chose" + (attList().length > 1 ? "s" : "") + " en réserve" : "Ce que tu gardes pour plus tard"}</small></span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer quand tu veux.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
   ${reste.length ? `<h2>${auj ? "Prévu aujourd'hui" : futur ? (jourVu === demain ? "Prévu pour demain" : "Prévu ce jour-là") : "Prévu, pas fait"}</h2><div class="card">${reste.map(ligne).join("")}</div>` : ""}
@@ -1036,6 +1076,7 @@ async function action(a) {
   } else if (a === "souvenir") { momentScreen(null); return;
   } else if (a === "etiq") { etiquettes(); return;
   } else if (a === "pil") { piliersScreen(); return;
+  } else if (a === "attente") { attenteScreen(); return;
   } else if (a.startsWith("vtog:")) { espK = a.slice(5); const E = espD(); E.on = !E.on; persist(); render(); return;
   } else if (a.startsWith("vopen:")) { espK = a.slice(6); espaceHome(); return;
   } else if (a === "visite") { visite(0); return;
