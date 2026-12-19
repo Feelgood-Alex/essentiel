@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-1938-3e5e54ec";
+const VERSION = "20261219-1947-68f52665";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -318,8 +318,8 @@ async function choisirVille() {
 const CATS = [
   { id: "objectifs", nom: "Objectifs", sous: "Un petit pas vers ce qui compte", ic: "target", mots: ["objectif", "projet", "apprendre", "étape", "planifier", "économiser", "candidature", "formation", "but "], idees: [] },
   { id: "missions", nom: "Missions", sous: "Ce qu'il y a à faire", ic: "tick", mots: ["réparer", "ranger", "ménage", "lessive", "courses", "mail", "appeler", "rendez", "payer", "paiement", "facture", "douche", "poubelle", "repas", "cuisiner", "nettoyer", "administratif", "dossier", "rdv", "vaisselle", "linge"], idees: [] },
-  { id: "plaisir", nom: "Plaisir", sous: "Ce qui fait du bien", ic: "music", mots: ["lire", "lecture", "musique", "sport", "marcher", "marche", "courir", "film", "série", "bain", "café", "jouer", "guitare", "piano", "dessin", "jardin", "yoga", "méditer", "sieste", "balade", "jeu"], idees: [] },
-  { id: "societe", nom: "Société", sous: "Les gens qui comptent", ic: "users", mots: ["ami", "amis", "famille", "enfant", "fille", "fils", "parent", "maman", "papa", "voisin", "inviter", "sortie", "dîner", "apéro", "écrire à", "voir ", "visite", "frère", "soeur", "sœur", "copain", "pote"], idees: [] }
+  { id: "plaisir", nom: "Plaisir", sous: "Ce qui fait du bien", ic: "music", mots: ["lire", "lecture", "musique", "sport", "marcher", "marche", "courir", "film", "série", "bain", "café", "jouer", "guitare", "piano", "dessin", "jardin", "yoga", "méditer", "sieste", "balade", "jeu", "mer", "plage", "océan", "nature", "forêt", "montagne", "cinéma", "spectacle", "concert"], idees: [] },
+  { id: "societe", nom: "Société", sous: "Les gens qui comptent", ic: "users", mots: ["ami", "amis", "famille", "enfant", "fille", "fils", "parent", "maman", "papa", "voisin", "inviter", "sortie", "dîner", "apéro", "écrire à", "visite", "frère", "soeur", "sœur", "copain", "pote"], idees: [] }
 ];
 // Anciennes catégories -> piliers (les données déjà enregistrées suivent)
 const ANCIENNES = { maison: "missions", papiers: "missions", soin: "missions", dehors: "plaisir", proches: "societe", projets: "objectifs" };
@@ -339,6 +339,36 @@ function classer(t) {
   if (D.appris[n]) return D.appris[n];
   for (const c of CATS) if (c.mots.some((m) => n.includes(m))) return c.id;
   return "missions";
+}
+function actionScreen(id) {
+  const it = D.items.find((x) => x.id === id); if (!it) return;
+  D.idees = D.idees || {};
+  const E = { text: it.text, cat: it.cat || classer(it.text), jour: it.jour || aujourdhui(), tags: [...(it.tags || [])], rec: Object.values(D.idees).some((l) => l.includes(it.text)) };
+  const sync = () => { if ($("#ac-tx")) { E.text = $("#ac-tx").value; E.jour = $("#ac-jour").value || E.jour; } };
+  const rend = () => {
+    sync();
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Modifier l'action</h1>
+      <input class="field" id="ac-tx" value="${esc(E.text)}" autocomplete="off" style="margin-top:0">
+      <h2>Pilier</h2><div class="ptabs wrap">${CATS.map((x) => `<button class="${x.id === E.cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${x.nom}</button>`).join("")}</div>
+      <h2>Quel jour ?</h2><input class="field" id="ac-jour" type="date" value="${E.jour}" style="margin-top:0">
+      <h2>Cette action…</h2><div class="ptabs wrap"><button class="${!E.rec ? "on" : ""}" data-r="0">Une seule fois</button><button class="${E.rec ? "on" : ""}" data-r="1">Revient souvent</button></div>
+      <h2>Étiquettes</h2>${pickerTags(E.tags)}
+      <div class="grow" style="min-height:20px"></div><button class="btn" id="ac-ok">Enregistrer</button><button class="link" id="ac-del" style="color:#C0563B">Supprimer cette action</button>`);
+    $("#b-back").onclick = back;
+    gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { E.cat = b.dataset.pc; rend(); }));
+    gate.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { E.rec = b.dataset.r === "1"; rend(); }));
+    bindTags(E.tags, rend, () => { sync(); etiquetteForm(null, (nid) => { if (nid) E.tags.push(nid); rend(); }); });
+    $("#ac-ok").onclick = () => {
+      sync(); const v = E.text.trim(); if (!v) { $("#ac-tx").focus(); return; }
+      for (const k of Object.keys(D.idees)) D.idees[k] = D.idees[k].filter((t) => t !== it.text && t !== v);
+      if (E.rec) (D.idees[E.cat] = D.idees[E.cat] || []).push(v);
+      D.appris = D.appris || {}; D.appris[v.toLowerCase()] = E.cat;
+      Object.assign(it, { text: v, cat: E.cat, jour: E.jour, tags: E.tags });
+      persist(); back();
+    };
+    $("#ac-del").onclick = () => { D.items = D.items.filter((x) => x.id !== id); persist(); back(); };
+  };
+  rend();
 }
 function ajoutScreen() {
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
@@ -607,7 +637,7 @@ function mur() {
 const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
 function ligne(i) {
   const c = i.cat && catDe(i.cat), tg = tagsHtml(i.tags, 12);
-  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? ico("check", 16, 2.4) : ""}</button><span class="label" data-t="${i.id}"><span class="ltx">${esc(i.text)}</span>${c || tg ? `<span class="lsub">${c ? `<span class="cat">${ico(c.ic, 13)}${c.nom}</span>` : ""}${tg}</span>` : ""}</span><button class="x" data-d="${i.id}" aria-label="Retirer">${ico("x", 18)}</button></div>`;
+  return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? ico("check", 16, 2.4) : ""}</button><span class="label" data-e="${i.id}"><span class="ltx">${esc(i.text)}</span>${c || tg ? `<span class="lsub">${c ? `<span class="cat">${ico(c.ic, 13)}${c.nom}</span>` : ""}${tg}</span>` : ""}</span><button class="x" data-d="${i.id}" aria-label="Retirer">${ico("x", 18)}</button></div>`;
 }
 const PROMPTS = ["Qu'est-ce qui t'a plu aujourd'hui ?", "Qu'est-ce qui t'a fait vibrer ?", "Un petit bonheur du jour ?", "Qui t'a fait sourire ?"];
 function jour() {
@@ -699,6 +729,8 @@ function back() { hideGate(); render(); }
 app.addEventListener("click", (e) => {
   const zm = e.target.closest("[data-zoom]");
   if (zm) { const [mid, k] = zm.dataset.zoom.split(":"), mm = D.moments.find((x) => x.id === mid); if (mm) { show(`<img src="${mm.photos[Number(k)]}" alt="" style="width:100%;border-radius:18px"><div class="grow"></div><button class="btn" id="z-ok">Fermer</button>`); $("#z-ok").onclick = back; } return; }
+  const ed = e.target.closest("[data-e]");
+  if (ed) { actionScreen(ed.dataset.e); return; }
   const mo = e.target.closest("[data-m]");
   if (mo) { momentScreen(mo.dataset.m); return; }
   const ch = e.target.closest("[data-cat]");
