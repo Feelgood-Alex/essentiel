@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2008-d4c12bcf";
+const VERSION = "20261219-2010-4e4f4ff7";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -83,6 +83,8 @@ const IC = {
   wall: '<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/>',
   tag: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  chevl: '<path d="M15 6l-6 6 6 6"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'
 };
 const ico = (n, z = 22, w = 1.7) => `<svg class="i" viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -553,6 +555,23 @@ function calendrier() {
   $("#c-auj").onclick = () => { jourVu = aujourdhui(); calMois = null; back(); };
   gate.querySelectorAll("[data-j]").forEach((b) => (b.onclick = () => { jourVu = b.dataset.j; calMois = null; back(); }));
 }
+function visionneuse(photos, debut) {
+  const v = document.createElement("div"); v.id = "viewer"; v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Photos");
+  v.innerHTML = `<div class="vtrack">${photos.map((p, k) => `<div class="vslide"><img src="${p}" alt="Photo ${k + 1}"></div>`).join("")}</div>
+    <button class="vclose" aria-label="Fermer">${ico("x", 26, 2)}</button>
+    ${photos.length > 1 ? `<span class="vcnt"></span><button class="vnav vprev" aria-label="Photo précédente">${ico("chevl", 28, 2)}</button><button class="vnav vnext" aria-label="Photo suivante">${ico("go", 28, 2)}</button>` : ""}`;
+  document.body.appendChild(v); document.body.classList.add("viewing");
+  const tr = v.querySelector(".vtrack"), cnt = v.querySelector(".vcnt"), idx = () => Math.round(tr.scrollLeft / tr.clientWidth);
+  const maj = () => { if (cnt) cnt.textContent = `${idx() + 1} / ${photos.length}`; };
+  const fin = () => { v.remove(); document.body.classList.remove("viewing"); document.removeEventListener("keydown", cle); };
+  const aller = (n) => tr.scrollTo({ left: Math.max(0, Math.min(photos.length - 1, n)) * tr.clientWidth, behavior: "smooth" });
+  const cle = (e) => { if (e.key === "Escape") fin(); else if (e.key === "ArrowRight") aller(idx() + 1); else if (e.key === "ArrowLeft") aller(idx() - 1); };
+  document.addEventListener("keydown", cle);
+  v.querySelector(".vclose").onclick = fin;
+  const pv = v.querySelector(".vprev"), nx = v.querySelector(".vnext"); if (pv) { pv.onclick = () => aller(idx() - 1); nx.onclick = () => aller(idx() + 1); }
+  tr.addEventListener("scroll", maj); tr.querySelectorAll(".vslide").forEach((d) => (d.onclick = (e) => { if (e.target === d) fin(); }));
+  tr.scrollLeft = debut * tr.clientWidth; maj();
+}
 function momentScreen(id) {
   const ex = id ? D.moments.find((x) => x.id === id) : null; if (id && !ex) return;
   const E = { text: ex ? ex.text : "", photos: ex ? [...(ex.photos || [])] : [], lien: ex ? ex.lien || "" : "", audio: ex ? ex.audio || "" : "", tags: ex ? [...(ex.tags || [])] : [] };
@@ -626,7 +645,7 @@ function mur() {
   ${(D.tags || []).length ? `<div class="ptabs wrap">${(D.tags || []).map((t) => `<button class="${murF.tag === t.id ? "on" : ""}" data-mf="tag" data-v="${t.id}">${ico(t.ic, 16)} ${esc(t.nom)}</button>`).join("")}</div>` : ""}
   ${trie.length ? `<div class="mur">${trie.map((m) => `<article class="souv">
     <div class="sd">${fmt(m.jour || aujourdhui())}</div>
-    ${m.photos?.length ? `<div class="sp n${m.photos.length}">${m.photos.map((p, k) => `<img src="${p}" alt="" data-zoom="${m.id}:${k}">`).join("")}</div>` : ""}
+    ${m.photos?.length ? `<div class="car"><div class="sp" data-car="${m.id}">${m.photos.map((p, k) => `<img src="${p}" alt="Photo ${k + 1}" data-zoom="${m.id}:${k}" loading="lazy">`).join("")}</div>${m.photos.length > 1 ? `<span class="cnt">1 / ${m.photos.length}</span><div class="dots">${m.photos.map((_, k) => `<i class="${k ? "" : "on"}"></i>`).join("")}</div>` : ""}<button class="fs" data-zoom="${m.id}:0" aria-label="Voir en plein écran">${ico("expand", 18)}</button></div>` : ""}
     ${m.text ? `<p class="st">${esc(m.text)}</p>` : ""}
     ${m.audio ? `<audio controls src="${m.audio}" style="width:100%"></audio>` : ""}
     ${m.lien ? `<a class="sl" href="${esc(m.lien)}" target="_blank" rel="noopener noreferrer">${ico("link", 16)} ${esc(new URL(m.lien).hostname.replace(/^www\./, ""))}</a>` : ""}
@@ -727,8 +746,15 @@ async function action(a) {
 function back() { hideGate(); render(); }
 
 /* ---------- Événements ---------- */
+app.addEventListener("scroll", (e) => {
+  const c = e.target; if (!c.dataset || !c.dataset.car) return;
+  const k = Math.round(c.scrollLeft / c.clientWidth), box = c.parentElement;
+  box.querySelectorAll(".dots i").forEach((d, j) => d.classList.toggle("on", j === k));
+  const n = box.querySelector(".cnt"); if (n) n.textContent = `${k + 1} / ${c.children.length}`;
+}, true);
 app.addEventListener("click", (e) => {
   const zm = e.target.closest("[data-zoom]");
+  if (zm) { const [mid, k] = zm.dataset.zoom.split(":"), mm = D.moments.find((x) => x.id === mid); if (mm && mm.photos) visionneuse(mm.photos, Number(k)); return; }
   if (zm) { const [mid, k] = zm.dataset.zoom.split(":"), mm = D.moments.find((x) => x.id === mid); if (mm) { show(`<img src="${mm.photos[Number(k)]}" alt="" style="width:100%;border-radius:18px"><div class="grow"></div><button class="btn" id="z-ok">Fermer</button>`); $("#z-ok").onclick = back; } return; }
   const ed = e.target.closest("[data-e]");
   if (ed) { actionScreen(ed.dataset.e); return; }
