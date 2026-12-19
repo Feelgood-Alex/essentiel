@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2001-fbfe339f";
+const VERSION = "20261219-2002-5f995132";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -658,7 +658,7 @@ function jour() {
   <button class="btn addbig" data-a="ajout">${ico("plus", 20, 2)} Ajouter une action</button>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
   ${!futur ? `<h2>Moments qui comptent</h2>${(() => { const ml = D.moments.filter((m) => m.jour === jourVu); return ml.length ? `<div class="card">${ml.map((m) => `<div class="moment">${m.photos && m.photos.length ? `<img class="mth" src="${m.photos[0]}" alt="">` : ""}<span class="mt">${esc(m.text || (m.audio ? "Un son" : m.lien ? "Un lien" : "Une photo"))}${m.audio && m.text ? ` ${ico("mic", 13)}` : ""}${m.lien && m.text ? ` ${ico("link", 13)}` : ""}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("")}</div>` : `<button class="momprompt" data-a="souvenir"><b>${auj ? PROMPTS[new Date().getDate() % PROMPTS.length] : "Un bon moment de ce jour-là ?"}</b><small>Un mot, une photo, un son, une musique…</small></button>`; })()}
-  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Écris-le ici, en quelques mots…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button type="button" class="ghost" data-a="souvenir" aria-label="Ajouter une photo, un son ou un lien">${ico("image", 22)}</button><button class="ghost" aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>` : ""}`;
+  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Écris-le ici…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button type="button" class="ghost" data-a="souvenir" aria-label="Ajouter une photo, un son ou un lien">${ico("image", 22)}</button><button class="ghost" aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>` : ""}`;
 }
 function reglages() {
   const cur = document.body.dataset.theme, s = V.settings(), pin = V.hasPin();
