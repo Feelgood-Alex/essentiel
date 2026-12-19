@@ -2,14 +2,14 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2002-70c02ddd";
+const VERSION = "20261219-2005-ea7c127b";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
 const deplacer = (j, n) => { const [y, m, d] = j.split("-").map(Number); return ymd(new Date(y, m - 1, d + n)); }; // D = données déchiffrées, seulement quand l'appli est ouverte
 
 /* ---------- Thème (non sensible : localStorage) ---------- */
-const PHASES = { aube: "#FBF1EA", jour: "#F2F7FB", couchant: "#FBEFE4", nuit: "#18202C" };
+const PHASES = { aube: "#C9D3F0", jour: "#7FBDEB", couchant: "#6B67A6", nuit: "#0C1320" };
 const phaseActuelle = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 5 && h < 8.5 ? "aube" : h >= 8.5 && h < 17.5 ? "jour" : h >= 17.5 && h < 20.5 ? "couchant" : "nuit"; };
 const SCENES = {
   aube: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D3F0"/><stop offset=".55" stop-color="#F6C6BF"/><stop offset="1" stop-color="#FBE0B4"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="110" cy="215" r="46" fill="#F4A259" opacity=".95"/><circle cx="110" cy="215" r="80" fill="#F4A259" opacity=".18"/><path d="M0 240q80-40 170-18t230-12v90H0z" fill="#B7A6C9" opacity=".75"/><path d="M0 262q110-34 210-8t190-6v60H0z" fill="#8F86B3" opacity=".8"/>',

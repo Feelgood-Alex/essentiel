@@ -231,3 +231,12 @@ img,audio,svg{max-width:100%}
 /* Paysage : bord net, sans fondu blanc */
 #scene{-webkit-mask-image:none;mask-image:none;opacity:1;height:250px;border-radius:0 0 30px 30px;overflow:hidden}
 #scene svg{height:100%}
+
+/* Bandeau plein, sans dégradé ; paysage à bords droits */
+#scene{border-radius:0;height:270px}
+[data-theme="cycle"] #bandeau{text-shadow:none;opacity:1}
+[data-theme="cycle"] #bandeau span::before,[data-theme="cycle"] #bandeau span::after{opacity:.5}
+[data-theme="cycle"][data-phase="aube"] #bandeau{background:#C9D3F0;color:#3A3550}
+[data-theme="cycle"][data-phase="jour"] #bandeau{background:#7FBDEB;color:#17324B}
+[data-theme="cycle"][data-phase="couchant"] #bandeau{background:#6B67A6;color:#fff}
+[data-theme="cycle"][data-phase="nuit"] #bandeau{background:#0C1320;color:#EEE9DD}
