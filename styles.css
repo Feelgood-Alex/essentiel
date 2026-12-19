@@ -227,3 +227,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .screen,.card,.souv{box-sizing:border-box;max-width:100%}
 img,audio,svg{max-width:100%}
 .addbig{padding:15px 20px}
+
+/* Paysage : bord net, sans fondu blanc */
+#scene{-webkit-mask-image:none;mask-image:none;opacity:1;height:250px;border-radius:0 0 30px 30px;overflow:hidden}
+#scene svg{height:100%}
