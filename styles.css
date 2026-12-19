@@ -285,3 +285,13 @@ body.viewing #tabs{display:none}
 [data-theme="cycle"] .hero{min-height:190px;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box}
 [data-theme="cycle"] .hero h1{margin-top:6px}
 [data-theme="cycle"] .hero .datebar .date{color:inherit}[data-theme="cycle"] .hero .datebar .calbtn{font-weight:600}
+
+/* Thèmes classiques : logo centré (demi-soleil au-dessus du nom) */
+.bsun{display:block;width:44px;height:22px;border-radius:44px 44px 0 0;background:var(--sun);margin:2px auto 8px;box-shadow:0 0 34px 6px color-mix(in srgb,var(--sun) 35%,transparent)}
+#bandeau{padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:6px}
+#bandeau span{font-size:.8rem;letter-spacing:.26em}
+#bandeau span::before,#bandeau span::after{display:none}
+[data-theme="cycle"] .bsun{display:none}
+[data-theme="cycle"] #bandeau{padding-top:calc(10px + env(safe-area-inset-top))}
+[data-theme="cycle"] #bandeau span::before,[data-theme="cycle"] #bandeau span::after{display:block}
+body:not([data-theme="cycle"]) #app>.sun,body:not([data-theme="cycle"]) #app>.top,body:not([data-theme="cycle"]) .hero>.sun{display:none}
