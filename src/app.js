@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-1227-c380cff8";
+const VERSION = "20261219-1923-3abfef7b";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -81,6 +81,7 @@ const IC = {
   stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
   wall: '<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/>',
   tag: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'
 };
 const ico = (n, z = 22, w = 1.7) => `<svg class="i" viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -483,6 +484,35 @@ function reduirePhoto(file) {
 const lireDataUrl = (blob) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
 const lienPropre = (v) => { v = (v || "").trim(); if (!v) return ""; if (!/^https?:\/\//i.test(v)) v = "https://" + v; try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : ""; } catch (e) { return ""; } };
 let enregistreur = null;
+let calMois = null;
+function calendrier() {
+  const [yy, mm] = (calMois || jourVu.slice(0, 7)).split("-").map(Number);
+  const premier = new Date(yy, mm - 1, 1), nbj = new Date(yy, mm, 0).getDate(), decal = (premier.getDay() + 6) % 7;
+  const nom = premier.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const compte = {};
+  const add = (j, k) => { if (!j) return; (compte[j] = compte[j] || { f: 0, p: 0, m: 0 })[k]++; };
+  D.items.filter((i) => !i.prive).forEach((i) => add(i.jour || aujourdhui(), i.done ? "f" : "p"));
+  D.moments.forEach((x) => add(x.jour, "m"));
+  const auj = aujourdhui(), cases = [];
+  for (let k = 0; k < decal; k++) cases.push(`<span></span>`);
+  for (let d = 1; d <= nbj; d++) {
+    const j = `${yy}-${String(mm).padStart(2, "0")}-${String(d).padStart(2, "0")}`, c = compte[j] || {};
+    cases.push(`<button class="cj ${j === auj ? "auj" : ""} ${j === jourVu ? "sel" : ""}" data-j="${j}" aria-label="${d}"><b>${d}</b><i>${c.f ? `<u class="f"></u>` : ""}${c.p ? `<u class="p"></u>` : ""}${c.m ? `<u class="m"></u>` : ""}</i></button>`);
+  }
+  const mois = (n) => { const d = new Date(yy, mm - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button>
+    <div class="datebar"><button id="c-prev" aria-label="Mois précédent">‹</button><p class="date" style="text-align:center;text-transform:capitalize">${nom}</p><button id="c-next" aria-label="Mois suivant">›</button></div>
+    <div class="cgrid cw">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div>
+    <div class="cgrid">${cases.join("")}</div>
+    <p class="note"><u class="lg f"></u> fait &nbsp; <u class="lg p"></u> prévu ou en idée &nbsp; <u class="lg m"></u> un moment</p>
+    <p class="note">Touche un jour pour voir ce qui a été fait, ou pour prévoir quelque chose à cette date.</p>
+    <div class="grow"></div><button class="btn ghost" id="c-auj">Aujourd'hui</button>`);
+  $("#b-back").onclick = () => { calMois = null; back(); };
+  $("#c-prev").onclick = () => { calMois = mois(-1); calendrier(); };
+  $("#c-next").onclick = () => { calMois = mois(1); calendrier(); };
+  $("#c-auj").onclick = () => { jourVu = aujourdhui(); calMois = null; back(); };
+  gate.querySelectorAll("[data-j]").forEach((b) => (b.onclick = () => { jourVu = b.dataset.j; calMois = null; back(); }));
+}
 function momentScreen(id) {
   const ex = id ? D.moments.find((x) => x.id === id) : null; if (id && !ex) return;
   const E = { text: ex ? ex.text : "", photos: ex ? [...(ex.photos || [])] : [], lien: ex ? ex.lien || "" : "", audio: ex ? ex.audio || "" : "", tags: ex ? [...(ex.tags || [])] : [] };
@@ -578,13 +608,13 @@ function jour() {
   const date = new Date(y, m - 1, dd).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const note = (D.notes || {})[jourVu];
   return `<div class="top"><div class="sun"></div>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div>
-  <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date">${date}</p><button data-nav="1" aria-label="Jour suivant" ${jourVu >= demain ? "disabled" : ""}>›</button></div>
-  <h1>${auj ? bonjour() : futur ? "Demain" : "Ce jour-là"}</h1>
+  <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date"><button class="calbtn" data-a="cal" aria-label="Ouvrir le calendrier">${ico("cal", 18)}<span>${date.charAt(0).toUpperCase() + date.slice(1)}</span></button></p><button data-nav="1" aria-label="Jour suivant">›</button></div>
+  <h1>${auj ? bonjour() : futur ? (jourVu === demain ? "Demain" : "À prévoir") : "Ce jour-là"}</h1>
   ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
-  ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer demain.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
+  ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer quand tu veux.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
  ${auj && !reste.length && D.invite !== aujourdhui() ? `<div class="invite"><b>Qu'est-ce qui te tente aujourd'hui ?</b><p>Écris une action, elle sera rangée dans le bon pilier. Une seule chose suffit.</p>${chips()}<button class="link" data-a="pasauj" style="text-align:left;padding:8px 0 0">Pas aujourd'hui</button></div>` : ""}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
-  <h2>${auj ? "À ton rythme" : futur ? "Prévu pour demain" : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Écris une action plus bas, ou ouvre un pilier pour retrouver tes habitudes." : futur ? "Rien pour l'instant. Écris une action ci-dessous." : "Rien."}</p>`}</div>
+  <h2>${auj ? "À ton rythme" : futur ? (jourVu === demain ? "Prévu pour demain" : "Prévu ce jour-là") : "Resté en idée"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Écris une action plus bas, ou ouvre un pilier pour retrouver tes habitudes." : futur ? "Rien pour l'instant. Écris une action ci-dessous." : "Rien."}</p>`}</div>
   <h2 style="margin-top:22px">Mes piliers</h2>${chips()}
   <form class="add" id="f-add"><input id="in-add" placeholder="Écrire une action…" autocomplete="off"><button aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
@@ -627,9 +657,10 @@ async function action(a) {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
   } else if (a === "pasauj") { D.invite = aujourdhui(); persist();
-  } else if (a === "souvenir") { momentScreen(null);
-  } else if (a === "etiq") { etiquettes();
-  } else if (a === "visite") { visite(0);
+  } else if (a === "cal") { calMois = null; calendrier(); return;
+  } else if (a === "souvenir") { momentScreen(null); return;
+  } else if (a === "etiq") { etiquettes(); return;
+  } else if (a === "visite") { visite(0); return;
   } else if (a === "intro") { await presentation(true);
   } else if (a === "install") { await guideInstall();
   } else if (a === "ville") { await choisirVille(); }
@@ -664,7 +695,7 @@ app.addEventListener("click", (e) => {
   const ch = e.target.closest("[data-cat]");
   if (ch) { ideesScreen(ch.dataset.cat); return; }
   const nav = e.target.closest("[data-nav]");
-  if (nav) { const n = Number(nav.dataset.nav); jourVu = n === 0 ? aujourdhui() : deplacer(jourVu, n); if (jourVu > deplacer(aujourdhui(), 1)) jourVu = deplacer(aujourdhui(), 1); render(); return; }
+  if (nav) { const n = Number(nav.dataset.nav); jourVu = n === 0 ? aujourdhui() : deplacer(jourVu, n); if (jourVu > deplacer(aujourdhui(), 730)) jourVu = deplacer(aujourdhui(), 730); render(); return; }
   const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), th = e.target.closest("[data-theme-id]"), a = e.target.closest("button[data-a]");
   if (t) { const it = D.items.find((i) => i.id === t.dataset.t); it.done = !it.done; persist(); render(); }
   else if (d) { D.items = D.items.filter((i) => i.id !== d.dataset.d); persist(); render(); }

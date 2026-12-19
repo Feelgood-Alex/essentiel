@@ -180,3 +180,17 @@ body{position:relative}
 .stg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .btn.ghost{background:var(--soft);color:var(--accent);display:flex;gap:8px;align-items:center;justify-content:center}
 #tabs{z-index:5}
+
+/* Calendrier */
+.datebar .date{display:flex}.datebar .calbtn{width:auto;height:auto;border-radius:12px;background:none;display:inline-flex;align-items:center;gap:8px;padding:4px 6px;font:inherit;font-size:inherit;color:inherit;text-align:left;letter-spacing:inherit}
+.datebar .calbtn svg{color:var(--accent)}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.cgrid.cw span{text-align:center;font-size:.75rem;color:var(--muted)}
+.cj{aspect-ratio:1;border:1.5px solid transparent;background:var(--surface);color:var(--ink);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;cursor:pointer;padding:0}
+.cj b{font-weight:500;font-size:.95rem}
+.cj i{display:flex;gap:3px;height:6px}
+.cj.auj{border-color:var(--accent)}.cj.sel{background:var(--accent);color:var(--on-accent)}
+u.f,u.p,u.m{display:block;width:6px;height:6px;border-radius:50%;text-decoration:none}
+u.f{background:var(--accent)}u.p{border:1.5px solid var(--accent);box-sizing:border-box}u.m{background:var(--sun)}
+.cj.sel u.f{background:var(--on-accent)}.cj.sel u.p{border-color:var(--on-accent)}
+u.lg{display:inline-block;vertical-align:middle;margin-right:4px}
