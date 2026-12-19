@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2102-79a0b710";
+const VERSION = "20261219-2107-12ab45b1";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -670,9 +670,11 @@ function bilanPage() {
   const moments = D.moments.filter((x) => dans(x.jour || "")), photos = moments.reduce((a, x) => a + (x.photos ? x.photos.length : 0), 0);
   const ecrits = Object.keys(D.notes || {}).filter((j) => dans(j) && (D.notes[j] || "").trim()).length;
   const actifs = Object.keys(parJour).length, ecoules = jours.filter((j) => j <= auj).length, max = Math.max(1, ...Object.values(parJour));
+  bil.p = { j0, j1, titre: "" };
   const n = faits.length, maxC = Math.max(1, ...Object.values(parCat));
   const fr = (dt, o) => dt.toLocaleDateString("fr-FR", o);
   const titre = sem ? `Du ${fr(debut, { day: "numeric", month: debut.getMonth() === fin.getMonth() ? undefined : "long" })} au ${fr(fin, { day: "numeric", month: "long" })}` : cap(fr(debut, { month: "long", year: "numeric" }));
+  bil.p.titre = titre;
   const quand = courant ? (sem ? "cette semaine" : "ce mois-ci") : "sur cette période";
   const phrase = n ? `Tu as fait <b>${n}</b> petite${n > 1 ? "s" : ""} chose${n > 1 ? "s" : ""} ${quand}.` : `Aucune action cochée ${quand}, et ce n'est pas grave. Chaque petit pas compte.`;
   const initiales = ["L", "M", "M", "J", "V", "S", "D"];
@@ -680,11 +682,33 @@ function bilanPage() {
   <div class="seg" style="margin-top:12px"><button class="${sem ? "on" : ""}" data-bf="mode" data-v="semaine"><span>Semaine</span></button><button class="${!sem ? "on" : ""}" data-bf="mode" data-v="mois"><span>Mois</span></button></div>
   <div class="datebar" style="margin-top:14px"><button data-bf="prec" aria-label="Période précédente">‹</button><p class="date" style="text-align:center;color:var(--ink);font-weight:500">${titre}</p><button data-bf="suiv" aria-label="Période suivante" ${j1 >= auj ? "disabled" : ""}>›</button></div>
   <div class="bphrase">${phrase}</div>
-  <div class="bars ${sem ? "" : "mois"}">${jours.map((j, k) => { const c = parJour[j] || 0; return `<div class="bcol ${j > auj ? "fut" : ""} ${j === auj ? "auj" : ""}" title="${c}"><span class="bv" style="height:${c ? Math.max(10, Math.round((c / max) * 100)) : 4}%"></span><i>${sem ? initiales[k] : (k + 1) % 5 === 1 ? k + 1 : ""}</i></div>`; }).join("")}</div>
-  <div class="bstats"><div><b>${actifs}</b><small>jour${actifs > 1 ? "s" : ""} avec une action faite${ecoules ? " sur " + ecoules : ""}</small></div><div><b>${moments.length}</b><small>moment${moments.length > 1 ? "s" : ""} qui compte${moments.length > 1 ? "nt" : ""}${photos ? ` · ${photos} photo${photos > 1 ? "s" : ""}` : ""}</small></div><div><b>${ecrits}</b><small>jour${ecrits > 1 ? "s" : ""} écrit${ecrits > 1 ? "s" : ""} dans le journal</small></div></div>
-  ${n ? `<h2>Par pilier</h2><div class="card">${[...CATS.map((c) => [c.id, c.nom, c.ic]), ["autres", "Autres", "spark"]].filter(([id]) => parCat[id]).map(([id, nom, ic]) => `<div class="pbar"><span class="pn">${ico(ic, 18)}${nom}</span><span class="pt"><i style="width:${Math.round((parCat[id] / maxC) * 100)}%"></i></span><b>${parCat[id]}</b></div>`).join("")}</div>` : ""}
+  <div class="bstats"><button data-bl="actions"><b>${n}</b><small>action${n > 1 ? "s" : ""} faite${n > 1 ? "s" : ""} sur ${actifs} jour${actifs > 1 ? "s" : ""}</small></button><button data-bl="moments"><b>${moments.length}</b><small>moment${moments.length > 1 ? "s" : ""} qui compte${moments.length > 1 ? "nt" : ""}${photos ? ` · ${photos} photo${photos > 1 ? "s" : ""}` : ""}</small></button><button data-bl="journal"><b>${ecrits}</b><small>jour${ecrits > 1 ? "s" : ""} écrit${ecrits > 1 ? "s" : ""} dans le journal</small></button></div>
+  <p class="note" style="margin:8px 2px 0">Touche une case pour revoir la liste.</p>
+  ${n ? `<h2>Par pilier</h2><div class="card">${[...CATS.map((c) => [c.id, c.nom, c.ic]), ["autres", "Autres", "spark"]].filter(([id]) => parCat[id]).map(([id, nom, ic]) => `<button class="pbar" data-bl="actions:${id}"><span class="pn">${ico(ic, 18)}${nom}</span><span class="pt"><i style="width:${Math.round((parCat[id] / maxC) * 100)}%"></i></span><b>${parCat[id]}</b></button>`).join("")}</div>` : ""}
   ${Object.keys(parTag).length ? `<h2>Étiquettes</h2><div class="stg" style="gap:8px">${Object.entries(parTag).sort((a, b) => b[1] - a[1]).map(([t, c]) => `<span class="tg">${ico(tagDe(t).ic, 14)}${esc(tagDe(t).nom)} · ${c}</span>`).join("")}</div>` : ""}
   <p class="note" style="text-align:center;margin-top:22px">Ce bilan est là pour te rappeler ce que tu as déjà fait, pas pour te noter.</p>`;
+}
+function bilanListe(cle) {
+  const [type, cat] = cle.split(":"), { j0, j1, titre } = bil.p, auj = aujourdhui(), dans = (j) => j >= j0 && j <= j1;
+  const fmt = (j) => { const [y, m, d] = j.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }); };
+  let titreE = "", corps = "";
+  if (type === "actions") {
+    const faits = D.items.filter((i) => !i.prive && i.done && dans(i.jour || auj) && (!cat || (cat === "autres" ? !(i.cat && catDe(i.cat)) : i.cat === cat)));
+    titreE = cat ? (cat === "autres" ? "Autres actions" : catDe(cat).nom) : "Actions faites";
+    const groupes = [...CATS.map((c) => [c.id, c.nom, c.ic]), ["autres", "Autres", "spark"]].map(([id, nom, ic]) => [nom, ic, faits.filter((i) => (i.cat && catDe(i.cat) ? i.cat : "autres") === id)]).filter((g) => g[2].length);
+    corps = groupes.length ? groupes.map(([nom, ic, l]) => `${cat ? "" : `<h2 style="display:flex;align-items:center;gap:8px">${ico(ic, 16)}${nom}</h2>`}<div class="card">${l.sort((a, b) => (b.jour || auj).localeCompare(a.jour || auj)).map((i) => `<div class="row done"><span class="check">${ico("check", 16, 2.4)}</span><span class="label"><span class="ltx">${esc(i.text)}</span><span class="lsub">${fmt(i.jour || auj)}${tagsHtml(i.tags, 12)}</span></span></div>`).join("")}</div>`).join("") : `<p class="vide">Rien ici sur cette période.</p>`;
+  } else if (type === "moments") {
+    const l = D.moments.filter((x) => dans(x.jour || "")).sort((a, b) => (b.jour || "").localeCompare(a.jour || "") || (b.t || 0) - (a.t || 0));
+    titreE = "Moments qui comptent";
+    corps = l.length ? l.map((m) => `<article class="souv"><div class="sd">${fmt(m.jour)}</div>${m.photos && m.photos.length ? `<div class="mthr">${m.photos.slice(0, 4).map((p) => `<img src="${p}" alt="">`).join("")}</div>` : ""}${m.text ? `<p class="st">${esc(m.text)}</p>` : ""}${m.audio ? `<audio controls src="${m.audio}" style="width:100%"></audio>` : ""}${m.lien ? `<a class="sl" href="${esc(m.lien)}" target="_blank" rel="noopener noreferrer">${ico("link", 16)} ${esc(new URL(m.lien).hostname.replace(/^www\./, ""))}</a>` : ""}${(m.tags || []).length ? `<div class="stg">${tagsHtml(m.tags)}</div>` : ""}</article>`).join("") : `<p class="vide">Aucun moment sur cette période.</p>`;
+  } else {
+    const notes = D.notes || {}, js = Object.keys(notes).filter((j) => dans(j) && (notes[j] || "").trim()).sort().reverse();
+    titreE = "Mon journal";
+    corps = js.length ? js.map((j) => `<button class="jent" data-nj="${j}"><span class="jd">${fmt(j)}</span><span class="jt" style="-webkit-line-clamp:unset;display:block">${esc(notes[j].trim())}</span></button>`).join("") : `<p class="vide">Aucune page écrite sur cette période.</p>`;
+  }
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour au bilan</button><h1>${titreE}</h1><p class="note" style="margin-top:0">${titre}</p><div class="jlist" style="gap:12px;display:flex;flex-direction:column">${corps}</div><div class="grow"></div>`);
+  $("#b-back").onclick = back;
+  gate.querySelectorAll("[data-nj]").forEach((b) => (b.onclick = () => journalScreen(b.dataset.nj)));
 }
 function journalPage() {
   const auj = aujourdhui(), notes = D.notes || {};
@@ -836,6 +860,8 @@ app.addEventListener("click", (e) => {
     else { const sens = k === "prec" ? -1 : 1; bil.ref = ymd(bil.mode === "semaine" ? new Date(y, m - 1, d + 7 * sens) : new Date(y, m - 1 + sens, 1)); }
     render(); window.scrollTo(0, 0); return;
   }
+  const bl = e.target.closest("[data-bl]");
+  if (bl) { bilanListe(bl.dataset.bl); return; }
   const jo = e.target.closest("[data-jo]");
   if (jo) { if (jo.dataset.jo === "pick") choixJourJournal(); else journalScreen(jo.dataset.jo); return; }
   const mf = e.target.closest("[data-mf]");

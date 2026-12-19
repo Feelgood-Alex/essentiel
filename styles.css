@@ -330,3 +330,9 @@ body:not([data-theme="cycle"]) #app>.sun,body:not([data-theme="cycle"]) #app>.to
 .jent .jd{font-size:.8rem;color:var(--muted)}
 .jent .jt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;line-height:1.4}
 .btn[data-jo]{display:block;width:100%;padding:15px 20px}
+
+.bstats>button{font:inherit;color:inherit;text-align:left;cursor:pointer;position:relative}
+.bstats>button::after{content:"›";position:absolute;top:8px;right:12px;color:var(--muted);font-size:1.2rem}
+button.pbar{font:inherit;color:inherit;background:none;border:0;width:100%;text-align:left;cursor:pointer}
+.mthr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mthr img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.bphrase{margin-bottom:14px}
