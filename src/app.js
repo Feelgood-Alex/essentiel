@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2135-f6a3da61";
+const VERSION = "20261219-2137-a1fde39a";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -600,19 +600,21 @@ function attenteScreen() {
 function attenteItem(id) {
   const L = attList(), it = L.find((x) => x.id === id); if (!it) return attenteScreen();
   const sortir = (jour) => { L.splice(L.indexOf(it), 1); D.items.push({ id: it.id, text: it.text, done: false, jour, cat: it.cat, tags: it.tags || [] }); persist(); back(); };
+  let choisir = false;
   const rend = () => {
     const tx = $("#at-tx") ? $("#at-tx").value : it.text;
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour à la liste</button><h1>En attente</h1>
       <input class="field" id="at-tx" value="${esc(tx)}" autocomplete="off" style="margin-top:0">
       <h2>Pilier</h2><div class="ptabs wrap">${CATS.map((x) => `<button class="${x.id === it.cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>
-      <h2>La faire quand ?</h2><div class="ptabs wrap"><button data-q="auj">Aujourd'hui</button><button data-q="dem">Demain</button></div>
-      <input class="field" id="at-jour" type="date" min="${aujourdhui()}" style="margin-top:8px"><button class="link" id="at-j" style="text-align:left">Choisir ce jour</button>
+      <h2>La faire quand ?</h2><div class="ptabs wrap"><button data-q="auj">Aujourd'hui</button><button data-q="dem">Demain</button><button data-q="date" class="${choisir ? "on" : ""}">Choisir une date</button></div>
+      ${choisir ? `<input class="field" id="at-jour" type="date" min="${aujourdhui()}" value="${deplacer(aujourdhui(), 2)}" style="margin-top:8px"><button class="btn" id="at-j" style="margin-top:8px">Prévoir pour ce jour</button>` : ""}
       <div class="grow" style="min-height:20px"></div><button class="btn" id="at-ok">Enregistrer</button><button class="link" id="at-del" style="color:#C0563B">Supprimer</button>`);
     $("#b-back").onclick = attenteScreen;
     gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { it.text = $("#at-tx").value.trim() || it.text; it.cat = b.dataset.pc; persist(); rend(); }));
     gate.querySelector("[data-q=auj]").onclick = () => { it.text = $("#at-tx").value.trim() || it.text; sortir(aujourdhui()); };
     gate.querySelector("[data-q=dem]").onclick = () => { it.text = $("#at-tx").value.trim() || it.text; sortir(deplacer(aujourdhui(), 1)); };
-    $("#at-j").onclick = () => { const j = $("#at-jour").value; if (!j) { $("#at-jour").focus(); return; } it.text = $("#at-tx").value.trim() || it.text; sortir(j); };
+    gate.querySelector("[data-q=date]").onclick = () => { it.text = $("#at-tx").value.trim() || it.text; choisir = !choisir; rend(); };
+    if ($("#at-j")) $("#at-j").onclick = () => { const j = $("#at-jour").value; if (!j) { $("#at-jour").focus(); return; } it.text = $("#at-tx").value.trim() || it.text; sortir(j); };
     $("#at-ok").onclick = () => { it.text = $("#at-tx").value.trim() || it.text; persist(); attenteScreen(); };
     $("#at-del").onclick = () => {
       show(`<div class="sun"></div><h1>Supprimer cette chose ?</h1><p>« ${esc(it.text)} » sera retirée de la liste. Cette action est définitive.</p><div class="grow"></div><button class="btn danger-btn" id="d-yes">Oui, supprimer</button><button class="link" id="d-no">Garder</button>`);
