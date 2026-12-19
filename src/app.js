@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2111-80e3d954";
+const VERSION = "20261219-2116-acc32939";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -430,6 +430,151 @@ function piliersScreen() {
   gate.querySelectorAll("[data-pe]").forEach((b) => (b.onclick = () => pilierForm(b.dataset.pe, () => piliersScreen())));
   $("#pe-new").onclick = () => pilierForm(null, () => piliersScreen());
 }
+/* ---------- Espace discret (suivi personnel + questionnaires) ---------- */
+const ESP_ICONS = ["leaf", "cloud", "moon", "star", "heart", "book", "lock", "flower"];
+const espD = () => (D.esp = D.esp || { on: false, nom: "Mon espace", ic: "leaf", symboles: [], jours: {}, tests: [] });
+const FREQ5 = ["Jamais", "Rarement", "De temps en temps", "Assez souvent", "Très souvent"];
+const QUESTIONNAIRES = {
+  auditc: { nom: "Alcool : 3 questions", intro: "Trois questions courtes, inspirées du test AUDIT-C de l'OMS. Réponds au plus proche de ta réalité, personne ne te juge.", q: [
+    { t: "À quelle fréquence bois-tu de l'alcool ?", r: ["Jamais", "Une fois par mois ou moins", "2 à 4 fois par mois", "2 à 3 fois par semaine", "4 fois par semaine ou plus"] },
+    { t: "Un jour où tu bois, combien de verres bois-tu en général ?", r: ["1 ou 2", "3 ou 4", "5 ou 6", "7 à 9", "10 ou plus"] },
+    { t: "À quelle fréquence bois-tu 6 verres ou plus en une même occasion ?", r: ["Jamais", "Moins d'une fois par mois", "Une fois par mois", "Une fois par semaine", "Tous les jours ou presque"] }],
+    lire: (n) => n === 0 ? "Aucune consommation signalée." : n < 3 ? "Ton score est plutôt bas." : n < 5 ? "Ton score se situe dans une zone où il peut être utile d'y regarder de plus près." : "Ton score est élevé : en parler à un professionnel ou à un service d'écoute peut aider.", max: 12 },
+  cast: { nom: "Cannabis : 6 questions", intro: "Six questions, inspirées du test CAST (OFDT). Elles portent sur les 12 derniers mois.", q: [
+    { t: "As-tu fumé du cannabis avant midi ?" }, { t: "As-tu fumé du cannabis étant seul(e) ?" }, { t: "As-tu eu des problèmes de mémoire quand tu fumes du cannabis ?" },
+    { t: "Des amis ou ta famille t'ont-ils dit que tu devrais réduire ta consommation ?" }, { t: "As-tu essayé de réduire ou d'arrêter sans y arriver ?" }, { t: "As-tu eu des problèmes à cause du cannabis (dispute, accident, travail, etc.) ?" }].map((x) => ({ ...x, r: FREQ5 })),
+    lire: (n) => n < 3 ? "Ton score est plutôt bas." : n < 7 ? "Ton score est intermédiaire : ça peut valoir le coup de faire le point." : "Ton score est élevé : en parler à un professionnel ou à un service d'écoute peut aider.", max: 24 }
+};
+function espaceAcces() { return espD().on; }
+function espaceReglages() {
+  const E = espD();
+  return `<h2>Espace discret</h2><div class="card"><button class="setrow" data-a="espace"><span>${esc(E.on ? E.nom : "Espace personnel")}<br><small>${E.on ? "Ouvrir" : "Désactivé. Ni sur l'accueil, ni dans le menu."}</small></span><span>${E.on ? "Ouvrir" : "Régler"}</span></button></div>`;
+}
+function espaceReglage() {
+  const E = espD();
+  const rend = () => {
+    const nom = $("#es-nom") ? $("#es-nom").value : E.nom;
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Espace discret</h1>
+      <p>Un coin à part, caché par défaut, pour suivre ce que tu veux avec tes propres symboles. Il n'apparaît jamais sur l'accueil, il n'y a aucune notification, et l'appli n'en tire aucune conclusion.</p>
+      <div class="card"><button class="setrow" id="es-tog"><span>Espace activé</span><span>${E.on ? "Oui" : "Non"}</span></button></div>
+      <h2>Son nom (neutre)</h2><input class="field" id="es-nom" maxlength="24" value="${esc(nom)}" autocomplete="off">
+      <h2>Son icône</h2><div class="pictos">${ESP_ICONS.map((p) => `<button class="${p === E.ic ? "on" : ""}" data-ei="${p}">${ico(p, 24)}</button>`).join("")}</div>
+      <div class="grow"></div><button class="btn" id="es-ok">${E.on ? "Enregistrer" : "Enregistrer"}</button>${E.on ? `<button class="link" id="es-open">Ouvrir l'espace</button>` : ""}`);
+    $("#b-back").onclick = back;
+    $("#es-tog").onclick = () => { E.nom = $("#es-nom").value.trim() || "Mon espace"; E.on = !E.on; persist(); rend(); };
+    gate.querySelectorAll("[data-ei]").forEach((b) => (b.onclick = () => { E.nom = $("#es-nom").value.trim() || "Mon espace"; E.ic = b.dataset.ei; rend(); }));
+    $("#es-ok").onclick = () => { E.nom = $("#es-nom").value.trim() || "Mon espace"; persist(); back(); };
+    if ($("#es-open")) $("#es-open").onclick = () => { E.nom = $("#es-nom").value.trim() || "Mon espace"; persist(); espaceHome(); };
+  };
+  rend();
+}
+function espaceHome() {
+  const E = espD();
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${esc(E.nom)}</h1>
+    <p>Rien n'est jugé ici. C'est pour toi.</p>
+    <div class="card">
+      <button class="setrow" data-es="suivi"><span>Suivi du jour<br><small>Tes symboles, jour par jour</small></span><span>›</span></button>
+      <button class="setrow" data-es="hist"><span>Vue d'ensemble<br><small>Semaine ou mois, sans score</small></span><span>›</span></button>
+      <button class="setrow" data-es="tests"><span>Questionnaires<br><small>Alcool, cannabis. Facultatif.</small></span><span>›</span></button>
+      <button class="setrow" data-es="aide"><span>Repères et aide<br><small>Repères officiels, numéros gratuits</small></span><span>›</span></button>
+    </div><button class="link" id="es-reg" style="text-align:left;padding:12px 0 0">Nom, icône, désactiver</button><div class="grow"></div>`);
+  $("#b-back").onclick = back; $("#es-reg").onclick = espaceReglage;
+  gate.querySelector("[data-es=suivi]").onclick = () => espaceSuivi(aujourdhui());
+  gate.querySelector("[data-es=hist]").onclick = () => espaceVue("semaine", 0);
+  gate.querySelector("[data-es=tests]").onclick = espaceTests;
+  gate.querySelector("[data-es=aide]").onclick = espaceAide;
+}
+function espaceSuivi(jour) {
+  const E = espD(), cochés = E.jours[jour] || [];
+  const [y, m, d] = jour.split("-").map(Number), lib = new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${lib.charAt(0).toUpperCase() + lib.slice(1)}</h1>
+    <div class="datebar" style="justify-content:space-between"><button id="es-p" aria-label="Jour précédent">‹</button><span></span><button id="es-n" aria-label="Jour suivant" ${jour >= aujourdhui() ? "disabled" : ""}>›</button></div>
+    ${E.symboles.length ? `<p>Touche ce qui correspond à ce jour.</p><div class="ptabs wrap">${E.symboles.map((x) => `<button class="${cochés.includes(x.id) ? "on" : ""}" data-sy="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>` : `<p>Tu n'as pas encore de symbole. Crée les tiens, avec les mots que tu veux.</p>`}
+    <button class="link" id="es-add" style="text-align:left;padding:12px 0 0">${ico("plus", 16)} Ajouter un symbole</button>
+    ${E.symboles.length ? `<button class="link" id="es-gerer" style="text-align:left;padding:6px 0 0">Gérer mes symboles</button>` : ""}<div class="grow"></div>`);
+  $("#b-back").onclick = espaceHome;
+  $("#es-p").onclick = () => espaceSuivi(deplacer(jour, -1)); $("#es-n").onclick = () => espaceSuivi(deplacer(jour, 1));
+  gate.querySelectorAll("[data-sy]").forEach((b) => (b.onclick = () => { const l = (E.jours[jour] = E.jours[jour] || []), i = l.indexOf(b.dataset.sy); i < 0 ? l.push(b.dataset.sy) : l.splice(i, 1); if (!l.length) delete E.jours[jour]; persist(); espaceSuivi(jour); }));
+  $("#es-add").onclick = () => espaceSymbole(null, () => espaceSuivi(jour));
+  if ($("#es-gerer")) $("#es-gerer").onclick = () => espaceGerer(() => espaceSuivi(jour));
+}
+function espaceSymbole(id, retour) {
+  const E = espD(), ex = id ? E.symboles.find((x) => x.id === id) : null; let ic = ex ? ex.ic : "leaf";
+  const rend = () => {
+    const nom = $("#sy-nom") ? $("#sy-nom").value : ex ? ex.nom : "";
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${ex ? "Modifier" : "Nouveau symbole"}</h1>
+      <input class="field" id="sy-nom" maxlength="30" placeholder="Son nom" value="${esc(nom)}" autocomplete="off">
+      <h2>Son picto</h2><div class="pictos">${[...new Set([ic, ...PICTOS_PIL])].map((p) => `<button class="${p === ic ? "on" : ""}" data-pi="${p}">${ico(p, 24)}</button>`).join("")}</div>
+      <div class="grow"></div><button class="btn" id="sy-ok">${ex ? "Enregistrer" : "Créer"}</button>${ex ? `<button class="link" id="sy-del" style="color:#C0563B">Supprimer ce symbole</button>` : ""}`);
+    $("#b-back").onclick = retour;
+    gate.querySelectorAll("[data-pi]").forEach((b) => (b.onclick = () => { ic = b.dataset.pi; rend(); }));
+    $("#sy-ok").onclick = () => { const v = $("#sy-nom").value.trim(); if (!v) { $("#sy-nom").focus(); return; } if (ex) { ex.nom = v; ex.ic = ic; } else E.symboles.push({ id: newId(), nom: v, ic }); persist(); retour(); };
+    if ($("#sy-del")) $("#sy-del").onclick = () => {
+      show(`<div class="sun"></div><h1>Supprimer « ${esc(ex.nom)} » ?</h1><p>Ce symbole sera retiré de tous les jours où tu l'avais noté. Cette action est définitive.</p><div class="grow"></div><button class="btn danger-btn" id="d-yes">Oui, supprimer</button><button class="link" id="d-no">Garder</button>`);
+      $("#d-no").onclick = rend;
+      $("#d-yes").onclick = () => { E.symboles = E.symboles.filter((x) => x.id !== id); for (const j of Object.keys(E.jours)) { E.jours[j] = E.jours[j].filter((x) => x !== id); if (!E.jours[j].length) delete E.jours[j]; } persist(); retour(); };
+    };
+  };
+  rend();
+}
+function espaceGerer(retour) {
+  const E = espD();
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Mes symboles</h1><div class="card">${E.symboles.map((x) => `<button class="setrow" data-se="${x.id}"><span style="display:flex;gap:10px;align-items:center">${ico(x.ic, 20)}${esc(x.nom)}</span><span>Modifier</span></button>`).join("")}</div><div class="grow"></div>`);
+  $("#b-back").onclick = retour;
+  gate.querySelectorAll("[data-se]").forEach((b) => (b.onclick = () => espaceSymbole(b.dataset.se, () => espaceGerer(retour))));
+}
+function espaceVue(mode, dec) {
+  const E = espD(), auj = aujourdhui(), sem = mode === "semaine";
+  let j0, j1, titre;
+  if (sem) { const d = new Date(); const lun = (d.getDay() + 6) % 7; j0 = deplacer(auj, -lun + dec * 7); j1 = deplacer(j0, 6); titre = `Du ${j0.slice(8)}/${j0.slice(5, 7)} au ${j1.slice(8)}/${j1.slice(5, 7)}`; }
+  else { const d = new Date(); const t = new Date(d.getFullYear(), d.getMonth() + dec, 1); j0 = ymd(t); j1 = ymd(new Date(t.getFullYear(), t.getMonth() + 1, 0)); titre = t.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); }
+  const js = Object.keys(E.jours).filter((j) => j >= j0 && j <= j1);
+  const nb = (id) => js.filter((j) => E.jours[j].includes(id)).length;
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Vue d'ensemble</h1>
+    <div class="seg"><button class="${sem ? "on" : ""}" data-m="semaine">Semaine</button><button class="${sem ? "" : "on"}" data-m="mois">Mois</button></div>
+    <div class="datebar" style="justify-content:space-between"><button id="v-p">‹</button><b>${titre}</b><button id="v-n" ${dec >= 0 ? "disabled" : ""}>›</button></div>
+    ${E.symboles.length ? `<div class="card">${E.symboles.map((x) => `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><b>${nb(x.id)}</b></div>`).join("")}</div><p class="note">Un simple compte de jours, pour garder une trace. Pas de comparaison, pas de note.</p>` : `<p class="vide">Aucun symbole pour l'instant.</p>`}<div class="grow"></div>`);
+  $("#b-back").onclick = espaceHome;
+  gate.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => espaceVue(b.dataset.m, 0)));
+  $("#v-p").onclick = () => espaceVue(mode, dec - 1); $("#v-n").onclick = () => espaceVue(mode, dec + 1);
+}
+function espaceTests() {
+  const E = espD(), auj = aujourdhui();
+  const dernier = (k) => E.tests.filter((t) => t.type === k).slice(-1)[0];
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Questionnaires</h1>
+    <p>Facultatifs, pour faire le point. Ce ne sont pas des diagnostics. Ton résultat reste ici, chiffré, et tu choisis de le garder ou non.</p>
+    <div class="card">${Object.entries(QUESTIONNAIRES).map(([k, q]) => { const t = dernier(k); return `<button class="setrow" data-qt="${k}"><span>${q.nom}<br><small>${t ? "Dernier : " + t.jour.split("-").reverse().join("/") + ", " + t.score + "/" + q.max : "Pas encore fait"}</small></span><span>Faire</span></button>`; }).join("")}</div><div class="grow"></div>`);
+  $("#b-back").onclick = espaceHome;
+  gate.querySelectorAll("[data-qt]").forEach((b) => (b.onclick = () => espaceQuestion(b.dataset.qt, 0, [])));
+}
+function espaceQuestion(k, i, rep) {
+  const Q = QUESTIONNAIRES[k];
+  if (i >= Q.q.length) return espaceResultat(k, rep.reduce((a, b) => a + b, 0));
+  const q = Q.q[i];
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ ${i ? "Question précédente" : "Quitter"}</button>
+    ${i === 0 ? `<p class="note">${Q.intro}</p>` : ""}<p class="note">Question ${i + 1} sur ${Q.q.length}</p><h1 style="font-size:1.35rem">${q.t}</h1>
+    <div class="card">${q.r.map((r, n) => `<button class="setrow" data-r="${n}"><span>${r}</span><span>›</span></button>`).join("")}</div><div class="grow"></div>`);
+  $("#b-back").onclick = () => (i ? espaceQuestion(k, i - 1, rep.slice(0, -1)) : espaceTests());
+  gate.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => espaceQuestion(k, i + 1, [...rep, +b.dataset.r])));
+}
+function espaceResultat(k, score) {
+  const Q = QUESTIONNAIRES[k], E = espD();
+  show(`<div class="sun"></div><h1>${score} sur ${Q.max}</h1><p>${Q.lire(score)}</p>
+    <p class="note">Ce test est un repère, pas un diagnostic. Seul un professionnel peut poser un avis. Si tu veux en parler, des services gratuits et anonymes existent : voir « Repères et aide ».</p>
+    <div class="grow"></div><button class="btn" id="r-keep">Garder ce résultat</button><button class="link" id="r-skip">Ne pas le garder</button><button class="link" id="r-aide">Voir les numéros d'aide</button>`);
+  $("#r-keep").onclick = () => { E.tests.push({ id: newId(), type: k, jour: aujourdhui(), score }); persist(); espaceTests(); };
+  $("#r-skip").onclick = espaceTests; $("#r-aide").onclick = espaceAide;
+}
+function espaceAide() {
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Repères et aide</h1>
+    <h2>Alcool : repères officiels</h2><p>Santé publique France : au maximum 2 verres par jour, au maximum 10 par semaine, et des jours sans alcool. Ces repères valent pour un adulte en bonne santé. Les risques existent dès le premier verre.</p>
+    <h2>Écoute gratuite</h2><div class="card">
+      <a class="setrow" href="tel:0980980930"><span>Alcool Info Service<br><small>0 980 980 930 · 8 h à 2 h, 7 j/7, anonyme</small></span><span>Appeler</span></a>
+      <a class="setrow" href="tel:0800231313"><span>Drogues Info Service<br><small>0 800 23 13 13 · 8 h à 2 h, 7 j/7, anonyme</small></span><span>Appeler</span></a>
+      <a class="setrow" href="tel:3989"><span>Tabac Info Service<br><small>39 89 · 8 h à 20 h, lundi au samedi (appel payant)</small></span><span>Appeler</span></a>
+    </div><p class="note">Sources : Santé publique France, OFDT. Vérifie les horaires sur les sites officiels.</p><div class="grow"></div>`);
+  $("#b-back").onclick = espaceHome;
+}
 function ajoutScreen() {
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
     <p>Choisis un pilier pour retrouver tes habitudes, ou écris directement ce que tu veux faire.</p>${chips()}
@@ -838,6 +983,7 @@ function reglages() {
   return `<h1>Réglages</h1><h2>Apparence</h2><p class="note" style="margin-top:0">Choisis les couleurs qui te ressemblent. Tu peux changer quand tu veux.</p>
   <div class="themes" style="margin-top:14px">${THEMES.map((t) => `<button class="theme ${t.id === cur ? "sel" : ""}" data-theme-id="${t.id}"><div class="sw" style="background:${t.prev || t.bg}"><i style="background:${t.sun}"></i><b style="background:${t.accent}"></b></div><strong>${t.nom}</strong><small>${t.desc}</small></button>`).join("")}</div>
   ${installee() ? "" : `<h2>Installation</h2><div class="card"><button class="setrow" data-a="install"><span>Ajouter à l'écran d'accueil<br><small>Pour avoir l'icône et ouvrir en plein écran</small></span><span>Voir</span></button></div>`}
+  ${espaceReglages()}
   <h2>Piliers</h2><div class="card"><button class="setrow" data-a="pil"><span>Mes piliers<br><small>Ajouter, renommer, changer le picto</small></span><span>Voir</span></button></div>
   <h2>Étiquettes</h2><div class="card"><button class="setrow" data-a="etiq"><span>Mes étiquettes<br><small>Créer, renommer, choisir un picto</small></span><span>Voir</span></button></div>
   <h2>Météo</h2><div class="card"><button class="setrow" data-a="ville"><span>Ville<br><small>${D.weather ? esc(D.weather.nom) : "Aucune : la météo n'est pas affichée"}</small></span><span>${D.weather ? "Changer" : "Choisir"}</span></button>${D.weather ? `<button class="setrow" data-a="noville"><span>Retirer la météo</span></button>` : ""}</div>
@@ -882,6 +1028,7 @@ async function action(a) {
   } else if (a === "souvenir") { momentScreen(null); return;
   } else if (a === "etiq") { etiquettes(); return;
   } else if (a === "pil") { piliersScreen(); return;
+  } else if (a === "espace") { espD().on ? espaceHome() : espaceReglage(); return;
   } else if (a === "visite") { visite(0); return;
   } else if (a === "intro") { await presentation(true);
   } else if (a === "install") { await guideInstall();
