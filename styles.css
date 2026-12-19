@@ -267,3 +267,21 @@ img,audio,svg{max-width:100%}
 @media (hover:hover) and (pointer:fine){.vnav{display:grid}}
 body.viewing{overflow:hidden}
 body.viewing #tabs{display:none}
+
+/* Illustration derrière l'en-tête (date, titre, météo) ; le reste commence dessous */
+#scene{position:absolute;top:0;left:0;right:0;height:230px;border-radius:0;overflow:hidden;z-index:0}
+[data-theme="cycle"] #app{padding-top:6px}
+.hero{padding-bottom:18px}
+[data-theme="cycle"] #app>.sun,[data-theme="cycle"] #app>.top{display:none}
+[data-theme="cycle"] .hero h1{color:inherit}
+[data-theme="cycle"] .hero .datebar .calbtn{color:inherit}
+[data-theme="cycle"] .hero .datebar button:not(.calbtn){background:rgba(255,255,255,.4);color:inherit}
+[data-theme="cycle"][data-phase="aube"] .hero{color:#3A3550}
+[data-theme="cycle"][data-phase="jour"] .hero{color:#17324B}
+[data-theme="cycle"][data-phase="couchant"] .hero{color:#fff}
+[data-theme="cycle"][data-phase="nuit"] .hero{color:#EEE9DD}
+[data-theme="cycle"][data-phase="couchant"] .hero .datebar button:not(.calbtn),[data-theme="cycle"][data-phase="nuit"] .hero .datebar button:not(.calbtn){background:rgba(255,255,255,.18)}
+[data-theme="cycle"] .hero .calbtn svg{color:currentColor}
+[data-theme="cycle"] .hero{min-height:190px;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box}
+[data-theme="cycle"] .hero h1{margin-top:6px}
+[data-theme="cycle"] .hero .datebar .date{color:inherit}[data-theme="cycle"] .hero .datebar .calbtn{font-weight:600}

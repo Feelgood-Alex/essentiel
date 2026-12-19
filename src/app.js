@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2010-4e4f4ff7";
+const VERSION = "20261219-2013-27a3f939";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -23,7 +23,7 @@ function appliquerCycle() {
   if (document.body.dataset.theme !== "cycle") { if (sc) sc.remove(); delete document.body.dataset.phase; return; }
   const ph = phaseActuelle(); document.body.dataset.phase = ph;
   if (!sc) { sc = document.createElement("div"); sc.id = "scene"; sc.setAttribute("aria-hidden", "true"); const bd = document.getElementById("bandeau"); bd ? bd.after(sc) : document.body.prepend(sc); }
-  if (sc.dataset.ph !== ph) { sc.dataset.ph = ph; sc.innerHTML = `<svg viewBox="${VB[ph]}" preserveAspectRatio="xMidYMid slice">${SCENES[ph]}</svg>`; }
+  if (sc.dataset.ph !== ph) { sc.dataset.ph = ph; sc.innerHTML = `<svg viewBox="${VB[ph]}" preserveAspectRatio="xMidYMax slice">${SCENES[ph]}</svg>`; }
   $("#meta-theme").content = PHASES[ph];
 }
 function setTheme(id) {
@@ -669,8 +669,8 @@ function jour() {
   const date = new Date(y, m - 1, dd).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const note = (D.notes || {})[jourVu];
   return `<div class="top"><div class="sun"></div></div>
-  <div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date"><button class="calbtn" data-a="cal" aria-label="Ouvrir le calendrier">${ico("cal", 18)}<span>${date.charAt(0).toUpperCase() + date.slice(1)}</span></button></p><button data-nav="1" aria-label="Jour suivant">›</button></div>
-  <div class="hrow"><h1>${auj ? bonjour() : futur ? (jourVu === demain ? "Demain" : "À prévoir") : "Ce jour-là"}</h1>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div>
+  <div class="hero"><div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date"><button class="calbtn" data-a="cal" aria-label="Ouvrir le calendrier">${ico("cal", 18)}<span>${date.charAt(0).toUpperCase() + date.slice(1)}</span></button></p><button data-nav="1" aria-label="Jour suivant">›</button></div>
+  <div class="hrow"><h1>${auj ? bonjour() : futur ? (jourVu === demain ? "Demain" : "À prévoir") : "Ce jour-là"}</h1>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div></div>
   ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer quand tu veux.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
@@ -705,7 +705,17 @@ function reglages() {
   <h2>Mes données</h2><div class="card"><button class="setrow danger" data-a="wipe"><span>Effacer toutes mes données</span></button></div>`;
 }
 function bientot(nom) { return `<div class="sun"></div><h1>${nom}</h1><p class="vide">Cette page arrive bientôt. Chaque petit pas compte.</p>`; }
-function render(label) { app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : view === "mur" ? mur() : bientot(label); if (view === "jour") chargerMeteo(); }
+function ajusterScene() {
+  const sc = document.getElementById("scene"), h = app.querySelector(".hero"); if (!sc || !h) return;
+  sc.style.height = Math.round(h.getBoundingClientRect().bottom + window.scrollY) + "px";
+}
+window.addEventListener("resize", ajusterScene);
+function render(label) {
+  app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : view === "mur" ? mur() : bientot(label);
+  if (view !== "jour") { const h = app.querySelector("h1"); if (h) { const w = document.createElement("div"); w.className = "hero"; h.replaceWith(w); w.appendChild(h); } }
+  if (view === "jour") chargerMeteo();
+  ajusterScene(); requestAnimationFrame(ajusterScene);
+}
 
 async function action(a) {
   if (a === "pin") {
