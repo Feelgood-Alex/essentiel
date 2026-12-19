@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261218-2044-99b49f12";
+const VERSION = "20261219-1224-8ef6f523";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -60,6 +60,27 @@ const IC = {
   go: '<path d="M9 6l6 6-6 6"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9M12 17h.01"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
+  home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>',
+  book: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
+  note: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="16" r="2.5"/>',
+  run: '<circle cx="14" cy="5" r="2"/><path d="M12 9l-3 4 3 2-1 5M12 9l4 3 3-1M9 13l-3 1"/>',
+  coffee: '<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/>',
+  star: '<path d="M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16l-4.8 2.8 1-5.4-4-3.7 5.4-.7z"/>',
+  leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19c3-5 6-7 10-9"/>',
+  camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  gift: '<rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M3 10h18V7H3zM12 7v13M12 7C9 7 8 3.5 10 3.5S12 7 12 7zM12 7c3 0 4-3.5 2-3.5S12 7 12 7z"/>',
+  paw: '<circle cx="7" cy="10" r="1.6"/><circle cx="11" cy="6.5" r="1.6"/><circle cx="15.5" cy="7" r="1.6"/><circle cx="18" cy="11" r="1.6"/><path d="M8 17c0-3 2-5 4-5s5 2.500 4 5c-.8 2-3 1.500-4 1.500S8 19 8 17z"/>',
+  plane: '<path d="M3 13l18-8-6 15-3-6z"/><path d="M12 14l-1 5"/>',
+  flower: '<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C10 8 10 4 12 4s2 4 0 5.8M12 14.2c2 1.8 2 5.8 0 5.8s-2-4 0-5.8M9.8 12C8 10 4 10 4 12s4 2 5.8 0M14.2 12c1.8-2 5.8-2 5.8 0s-4 2-5.8 0z"/>',
+  briefcase: '<rect x="4" y="8" width="16" height="11" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/>',
+  image: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 18l5-5 4 4 2-2 3 3"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
+  wall: '<rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/>',
+  tag: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>'
 };
 const ico = (n, z = 22, w = 1.7) => `<svg class="i" viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -319,7 +340,7 @@ function classer(t) {
   return "missions";
 }
 function saisie(texte, retour, catInit) {
-  let cat = catInit || classer(texte), rec = !!(D.idees && (D.idees[cat] || []).includes(texte));
+  let tg = [], cat = catInit || classer(texte), rec = !!(D.idees && (D.idees[cat] || []).includes(texte));
   const rend = () => {
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button>
       <h1>${esc(texte)}</h1>
@@ -329,12 +350,14 @@ function saisie(texte, retour, catInit) {
       <h2>Cette action…</h2>
       <div class="ptabs wrap"><button class="${!rec ? "on" : ""}" data-r="0">Une seule fois</button><button class="${rec ? "on" : ""}" data-r="1">Revient souvent</button></div>
       <p class="note">${rec ? "Elle sera reproposée dans ce pilier." : "Elle ne sera pas reproposée."}</p>
+      <h2>Étiquettes</h2>${pickerTags(tg)}
       <div class="grow"></div><button class="btn" id="s-ok">Ajouter à ma journée</button>`);
+    bindTags(tg, rend, () => etiquetteForm(null, (nid) => { if (nid) tg.push(nid); rend(); }));
     $("#b-back").onclick = back;
     gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { cat = b.dataset.pc; rend(); }));
     gate.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { rec = b.dataset.r === "1"; rend(); }));
     $("#s-ok").onclick = () => {
-      D.items.push({ id: newId(), text: texte, done: false, jour: jourVu, cat });
+      D.items.push({ id: newId(), text: texte, done: false, jour: jourVu, cat, tags: tg });
       D.appris = D.appris || {}; D.appris[texte.toLowerCase().trim()] = cat;
       D.idees = D.idees || {};
       for (const k of Object.keys(D.idees)) D.idees[k] = D.idees[k].filter((t) => t !== texte);
@@ -398,18 +421,147 @@ function visite(i = 0) {
   if (i) $("#v-prev").onclick = () => visite(i - 1);
   $("#v-quit").onclick = back;
 }
-function momentScreen(id) {
-  const m = D.moments.find((x) => x.id === id); if (!m) return;
-  show(`<div class="sun"></div><h1>Ce moment</h1><textarea class="field" id="tx-m" rows="4" style="resize:vertical">${esc(m.text)}</textarea><div class="grow"></div>
-    <button class="btn" id="m-ok">Enregistrer</button><button class="link" id="m-del" style="color:#C0563B">Supprimer ce moment</button><button class="link" id="m-no">Annuler</button>`);
-  $("#m-ok").onclick = () => { const v = $("#tx-m").value.trim(); if (v) { m.text = v; persist(); } back(); };
-  $("#m-no").onclick = back;
-  $("#m-del").onclick = () => {
-    show(`<div class="sun"></div><h1>Supprimer ce moment ?</h1><p>« ${esc(m.text)} » sera supprimé de ton carnet.</p><div class="grow"></div>
-      <button class="btn danger-btn" id="d-yes">Oui, supprimer</button><button class="link" id="d-no">Garder</button>`);
-    $("#d-yes").onclick = () => { D.moments = D.moments.filter((x) => x.id !== id); persist(); back(); };
-    $("#d-no").onclick = () => momentScreen(id);
+/* ---------- Étiquettes, souvenirs, mur ---------- */
+const PICTOS = ["heart", "smile", "home", "book", "note", "run", "coffee", "star", "leaf", "camera", "gift", "paw", "plane", "flower", "briefcase", "users", "sun", "moon", "spark", "music"];
+const tagDe = (id) => (D.tags || []).find((t) => t.id === id);
+const tagsHtml = (ids, z = 14) => (ids || []).map(tagDe).filter(Boolean).map((t) => `<span class="tg" title="${esc(t.nom)}">${ico(t.ic, z)}${esc(t.nom)}</span>`).join("");
+function etiquetteForm(id, retour) {
+  const ex = id ? tagDe(id) : null; let ic = ex ? ex.ic : PICTOS[0];
+  const rend = () => {
+    const nom = $("#tg-nom") ? $("#tg-nom").value : ex ? ex.nom : "";
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${ex ? "Modifier l'étiquette" : "Nouvelle étiquette"}</h1>
+      <input class="field" id="tg-nom" maxlength="24" placeholder="Son nom (ex. Maison, Ma fille…)" value="${esc(nom)}" autocomplete="off">
+      <h2>Son picto</h2><div class="pictos">${PICTOS.map((p) => `<button class="${p === ic ? "on" : ""}" data-pi="${p}" aria-label="${p}">${ico(p, 24)}</button>`).join("")}</div>
+      <div class="grow"></div><button class="btn" id="tg-ok">${ex ? "Enregistrer" : "Créer"}</button>${ex ? `<button class="link" id="tg-del" style="color:#C0563B">Supprimer cette étiquette</button>` : ""}`);
+    $("#b-back").onclick = retour;
+    gate.querySelectorAll("[data-pi]").forEach((b) => (b.onclick = () => { ic = b.dataset.pi; rend(); }));
+    $("#tg-ok").onclick = () => {
+      const v = $("#tg-nom").value.trim(); if (!v) { $("#tg-nom").focus(); return; }
+      D.tags = D.tags || [];
+      if (ex) { ex.nom = v; ex.ic = ic; } else D.tags.push({ id: newId(), nom: v, ic });
+      persist(); retour(ex ? null : D.tags[D.tags.length - 1].id);
+    };
+    if (ex) $("#tg-del").onclick = () => {
+      D.tags = D.tags.filter((t) => t.id !== id);
+      D.items.forEach((i) => { if (i.tags) i.tags = i.tags.filter((x) => x !== id); });
+      D.moments.forEach((m) => { if (m.tags) m.tags = m.tags.filter((x) => x !== id); });
+      persist(); retour();
+    };
   };
+  rend();
+}
+function etiquettes() {
+  const t = D.tags || [];
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Mes étiquettes</h1>
+    <p>Crée les tiens, avec le picto que tu veux. Tu peux les mettre sur tes actions et tes souvenirs, puis filtrer le mur.</p>
+    <div class="card">${t.length ? t.map((x) => `<button class="setrow" data-te="${x.id}"><span style="display:flex;gap:10px;align-items:center">${ico(x.ic, 20)}${esc(x.nom)}</span><span>Modifier</span></button>`).join("") : `<p class="vide">Aucune étiquette pour l'instant.</p>`}</div>
+    <div class="grow"></div><button class="btn" id="te-new">Nouvelle étiquette</button>`);
+  $("#b-back").onclick = back;
+  gate.querySelectorAll("[data-te]").forEach((b) => (b.onclick = () => etiquetteForm(b.dataset.te, () => etiquettes())));
+  $("#te-new").onclick = () => etiquetteForm(null, () => etiquettes());
+}
+function pickerTags(sel, rerender) {
+  const t = D.tags || [];
+  return `<div class="ptabs wrap">${t.map((x) => `<button class="${sel.includes(x.id) ? "on" : ""}" data-tg="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}<button data-tgnew="1">${ico("plus", 16)} Nouvelle</button></div>`;
+}
+function bindTags(sel, rerender, nouvelle) {
+  gate.querySelectorAll("[data-tg]").forEach((b) => (b.onclick = () => { const i = sel.indexOf(b.dataset.tg); i < 0 ? sel.push(b.dataset.tg) : sel.splice(i, 1); rerender(); }));
+  const n = gate.querySelector("[data-tgnew]"); if (n) n.onclick = () => nouvelle();
+}
+function reduirePhoto(file) {
+  return new Promise((ok, ko) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", 0.72));
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); ko(new Error("photo")); };
+    im.src = u;
+  });
+}
+const lireDataUrl = (blob) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+const lienPropre = (v) => { v = (v || "").trim(); if (!v) return ""; if (!/^https?:\/\//i.test(v)) v = "https://" + v; try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.hostname.includes(".") ? u.href : ""; } catch (e) { return ""; } };
+let enregistreur = null;
+function momentScreen(id) {
+  const ex = id ? D.moments.find((x) => x.id === id) : null; if (id && !ex) return;
+  const E = { text: ex ? ex.text : "", photos: ex ? [...(ex.photos || [])] : [], lien: ex ? ex.lien || "" : "", audio: ex ? ex.audio || "" : "", tags: ex ? [...(ex.tags || [])] : [] };
+  let msg = "", rec = false;
+  const sync = () => { if ($("#tx-m")) { E.text = $("#tx-m").value; E.lien = $("#li-m").value; } };
+  const rend = () => {
+    sync();
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${ex ? "Ce moment" : "Nouveau moment"}</h1>
+      <textarea class="field" id="tx-m" rows="3" placeholder="Quelques mots…" style="resize:vertical">${esc(E.text)}</textarea>
+      <h2>Photos</h2><div class="phgrid">${E.photos.map((p, k) => `<div class="ph"><img src="${p}" alt=""><button data-ph="${k}" aria-label="Retirer la photo">${ico("x", 14)}</button></div>`).join("")}${E.photos.length < 4 ? `<label class="ph add" aria-label="Ajouter une photo">${ico("image", 24)}<input type="file" id="in-ph" accept="image/*" multiple hidden></label>` : ""}</div>
+      <h2>Son</h2>${E.audio ? `<audio controls src="${E.audio}" style="width:100%"></audio><button class="link" id="au-del" style="text-align:left;padding:6px 0">Retirer le son</button>` : window.MediaRecorder && navigator.mediaDevices ? `<button class="btn ghost" id="au-rec">${ico(rec ? "stop" : "mic", 20)} ${rec ? "Arrêter l'enregistrement" : "Enregistrer un son"}</button>` : `<p class="note">L'enregistrement n'est pas disponible sur cet appareil.</p>`}
+      <h2>Lien (musique…)</h2><input class="field" id="li-m" type="url" inputmode="url" placeholder="Colle un lien Spotify, YouTube…" value="${esc(E.lien)}" autocomplete="off" style="margin-top:0">
+      <h2>Étiquettes</h2>${pickerTags(E.tags)}
+      ${msg ? `<p class="note" style="color:#C0563B">${msg}</p>` : ""}
+      <div class="grow" style="min-height:20px"></div><button class="btn" id="m-ok">Enregistrer</button>${ex ? `<button class="link" id="m-del" style="color:#C0563B">Supprimer ce moment</button>` : ""}`);
+    $("#b-back").onclick = () => { stopRec(); back(); };
+    gate.querySelectorAll("[data-ph]").forEach((b) => (b.onclick = () => { E.photos.splice(Number(b.dataset.ph), 1); rend(); }));
+    const inp = $("#in-ph"); if (inp) inp.onchange = async () => {
+      sync(); msg = "";
+      for (const f of [...inp.files].slice(0, 4 - E.photos.length)) { try { E.photos.push(await reduirePhoto(f)); } catch (e) { msg = "Cette photo n'a pas pu être lue."; } }
+      rend();
+    };
+    if ($("#au-del")) $("#au-del").onclick = () => { E.audio = ""; rend(); };
+    if ($("#au-rec")) $("#au-rec").onclick = rec ? stopRec : startRec;
+    bindTags(E.tags, rend, () => { sync(); etiquetteForm(null, (nid) => { if (nid) E.tags.push(nid); rend(); }); });
+    $("#m-ok").onclick = () => {
+      sync(); stopRec(); const li = lienPropre(E.lien);
+      if (E.lien.trim() && !li) { msg = "Ce lien ne semble pas valide."; rend(); return; }
+      if (!E.text.trim() && !E.photos.length && !E.audio && !li) { msg = "Ajoute au moins quelques mots, une photo, un son ou un lien."; rend(); return; }
+      const o = ex || { id: newId(), jour: jourVu };
+      Object.assign(o, { text: E.text.trim(), photos: E.photos, audio: E.audio, lien: li, tags: E.tags });
+      if (!ex) D.moments.unshift(o);
+      persist(); back();
+    };
+    if (ex) $("#m-del").onclick = () => {
+      show(`<div class="sun"></div><h1>Supprimer ce moment ?</h1><p>Le texte, les photos et le son seront supprimés de ton carnet.</p><div class="grow"></div>
+        <button class="btn danger-btn" id="d-yes">Oui, supprimer</button><button class="link" id="d-no">Garder</button>`);
+      $("#d-yes").onclick = () => { D.moments = D.moments.filter((x) => x.id !== id); persist(); back(); };
+      $("#d-no").onclick = () => rend();
+    };
+  };
+  function stopRec() { if (enregistreur && enregistreur.state !== "inactive") enregistreur.stop(); }
+  async function startRec() {
+    sync(); msg = "";
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia({ audio: true }), morceaux = [];
+      enregistreur = new MediaRecorder(flux, { audioBitsPerSecond: 32000 }); rec = true;
+      enregistreur.ondataavailable = (e) => e.data.size && morceaux.push(e.data);
+      enregistreur.onstop = async () => {
+        flux.getTracks().forEach((t) => t.stop()); rec = false; clearTimeout(arret);
+        const url = await lireDataUrl(new Blob(morceaux, { type: enregistreur.mimeType || "audio/mp4" }));
+        if (url.length > 2000000) msg = "Cet enregistrement est trop long. 60 secondes maximum."; else E.audio = url;
+        if ($("#au-rec") || $("#tx-m")) rend();
+      };
+      const arret = setTimeout(stopRec, 60000);
+      enregistreur.start(); rend();
+    } catch (e) { rec = false; msg = "Le micro n'est pas accessible. Autorise-le dans les réglages du téléphone."; rend(); }
+  }
+  rend();
+}
+const murF = { tag: null, type: null };
+function mur() {
+  const tous = D.moments.filter((m) => (m.text || m.photos?.length || m.audio || m.lien));
+  const type = (m, t) => t === "photo" ? m.photos?.length : t === "son" ? m.audio : t === "lien" ? m.lien : t === "mot" ? m.text : true;
+  const liste = tous.filter((m) => (!murF.tag || (m.tags || []).includes(murF.tag)) && (!murF.type || type(m, murF.type)));
+  const TYPES = [["", "Tout", "wall"], ["photo", "Photos", "image"], ["son", "Sons", "mic"], ["lien", "Liens", "link"], ["mot", "Mots", "pen"]];
+  const fmt = (j) => { const [y, mo, d] = j.split("-").map(Number); return new Date(y, mo - 1, d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
+  const trie = [...liste].sort((a, b) => (b.jour || "").localeCompare(a.jour || ""));
+  return `<div class="sun"></div><h1>Mon mur</h1><p class="note" style="margin-top:0">Ce qui t'a fait du bien : mots, photos, sons, musiques. Pour te ressourcer.</p>
+  <div class="ptabs wrap">${TYPES.map(([k, n, i]) => `<button class="${(murF.type || "") === k ? "on" : ""}" data-mf="type" data-v="${k}">${ico(i, 16)} ${n}</button>`).join("")}</div>
+  ${(D.tags || []).length ? `<div class="ptabs wrap">${(D.tags || []).map((t) => `<button class="${murF.tag === t.id ? "on" : ""}" data-mf="tag" data-v="${t.id}">${ico(t.ic, 16)} ${esc(t.nom)}</button>`).join("")}</div>` : ""}
+  ${trie.length ? `<div class="mur">${trie.map((m) => `<article class="souv">
+    <div class="sd">${fmt(m.jour || aujourdhui())}</div>
+    ${m.photos?.length ? `<div class="sp n${m.photos.length}">${m.photos.map((p, k) => `<img src="${p}" alt="" data-zoom="${m.id}:${k}">`).join("")}</div>` : ""}
+    ${m.text ? `<p class="st">${esc(m.text)}</p>` : ""}
+    ${m.audio ? `<audio controls src="${m.audio}" style="width:100%"></audio>` : ""}
+    ${m.lien ? `<a class="sl" href="${esc(m.lien)}" target="_blank" rel="noopener noreferrer">${ico("link", 16)} ${esc(new URL(m.lien).hostname.replace(/^www\./, ""))}</a>` : ""}
+    <div class="stg">${tagsHtml(m.tags)}<button class="x" data-m="${m.id}" aria-label="Modifier" style="margin-left:auto">${ico("pen", 16)}</button></div></article>`).join("")}</div>` : `<p class="vide">${tous.length ? "Aucun souvenir ne correspond à ce filtre." : "Ton mur est vide pour l'instant. Ajoute un moment qui t'a fait du bien : il apparaîtra ici."}</p>`}
+  <button class="btn" data-a="souvenir" style="margin-top:18px">Ajouter un souvenir</button>`;
 }
 
 /* ---------- Pages ---------- */
@@ -436,7 +588,8 @@ function jour() {
   <h2 style="margin-top:22px">Mes piliers</h2>${chips()}
   <form class="add" id="f-add"><input id="in-add" placeholder="Écrire une action…" autocomplete="off"><button aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
-  ${!futur ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.filter((m) => m.jour === jourVu).map((m) => `<div class="moment"><span class="mt">${esc(m.text)}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("") || `<p class="vide">${auj ? "Un petit moment agréable à garder ?" : "Aucun moment noté ce jour-là."}</p>`}</div>
+  ${!futur ? `<h2>Moments qui comptent</h2><div class="card">${D.moments.filter((m) => m.jour === jourVu).map((m) => `<div class="moment">${m.photos && m.photos.length ? `<img class="mth" src="${m.photos[0]}" alt="">` : ""}<span class="mt">${esc(m.text || (m.audio ? "Un son" : m.lien ? "Un lien" : "Une photo"))}${m.audio && m.text ? ` ${ico("mic", 13)}` : ""}${m.lien && m.text ? ` ${ico("link", 13)}` : ""}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("") || `<p class="vide">${auj ? "Un petit moment agréable à garder ?" : "Aucun moment noté ce jour-là."}</p>`}</div>
+  <button class="link" data-a="souvenir" style="text-align:left;padding:8px 0 0">${ico("image", 16)} Un souvenir avec photo, son ou lien</button>
   <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Un bon moment aujourd'hui…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button class="ghost" aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>` : ""}`;
 }
 function reglages() {
@@ -446,6 +599,7 @@ function reglages() {
   return `<h1>Réglages</h1><h2>Apparence</h2><p class="note" style="margin-top:0">Choisis les couleurs qui te ressemblent. Tu peux changer quand tu veux.</p>
   <div class="themes" style="margin-top:14px">${THEMES.map((t) => `<button class="theme ${t.id === cur ? "sel" : ""}" data-theme-id="${t.id}"><div class="sw" style="background:${t.prev || t.bg}"><i style="background:${t.sun}"></i><b style="background:${t.accent}"></b></div><strong>${t.nom}</strong><small>${t.desc}</small></button>`).join("")}</div>
   ${installee() ? "" : `<h2>Installation</h2><div class="card"><button class="setrow" data-a="install"><span>Ajouter à l'écran d'accueil<br><small>Pour avoir l'icône et ouvrir en plein écran</small></span><span>Voir</span></button></div>`}
+  <h2>Étiquettes</h2><div class="card"><button class="setrow" data-a="etiq"><span>Mes étiquettes<br><small>Créer, renommer, choisir un picto</small></span><span>Voir</span></button></div>
   <h2>Météo</h2><div class="card"><button class="setrow" data-a="ville"><span>Ville<br><small>${D.weather ? esc(D.weather.nom) : "Aucune : la météo n'est pas affichée"}</small></span><span>${D.weather ? "Changer" : "Choisir"}</span></button>${D.weather ? `<button class="setrow" data-a="noville"><span>Retirer la météo</span></button>` : ""}</div>
   <h2>Verrouillage</h2><div class="card">
     <button class="setrow" data-a="pin"><span>Code<br><small>${pin ? "Activé" : "Pas de code : l'appli s'ouvre directement"}</small></span><span>${pin ? "Changer" : "Ajouter"}</span></button>
@@ -463,7 +617,7 @@ function reglages() {
   <h2>Mes données</h2><div class="card"><button class="setrow danger" data-a="wipe"><span>Effacer toutes mes données</span></button></div>`;
 }
 function bientot(nom) { return `<div class="sun"></div><h1>${nom}</h1><p class="vide">Cette page arrive bientôt. Chaque petit pas compte.</p>`; }
-function render(label) { app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : bientot(label); if (view === "jour") chargerMeteo(); }
+function render(label) { app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : view === "mur" ? mur() : bientot(label); if (view === "jour") chargerMeteo(); }
 
 async function action(a) {
   if (a === "pin") {
@@ -473,6 +627,8 @@ async function action(a) {
     const r = await pinScreen({ title: "Retirer le code", sub: "Entre ton code pour confirmer.", cancel: "Annuler", validate: async (p) => { try { await V.unlockPin(p); return null; } catch (e) { return "Ce n'est pas le bon code."; } } });
     if (!r.cancel) { await V.removePin(); }
   } else if (a === "pasauj") { D.invite = aujourdhui(); persist();
+  } else if (a === "souvenir") { momentScreen(null);
+  } else if (a === "etiq") { etiquettes();
   } else if (a === "visite") { visite(0);
   } else if (a === "intro") { await presentation(true);
   } else if (a === "install") { await guideInstall();
@@ -501,6 +657,8 @@ function back() { hideGate(); render(); }
 
 /* ---------- Événements ---------- */
 app.addEventListener("click", (e) => {
+  const zm = e.target.closest("[data-zoom]");
+  if (zm) { const [mid, k] = zm.dataset.zoom.split(":"), mm = D.moments.find((x) => x.id === mid); if (mm) { show(`<img src="${mm.photos[Number(k)]}" alt="" style="width:100%;border-radius:18px"><div class="grow"></div><button class="btn" id="z-ok">Fermer</button>`); $("#z-ok").onclick = back; } return; }
   const mo = e.target.closest("[data-m]");
   if (mo) { momentScreen(mo.dataset.m); return; }
   const ch = e.target.closest("[data-cat]");
@@ -519,7 +677,7 @@ app.addEventListener("submit", (e) => {
   const add = e.target.id === "f-add", inp = add ? $("#in-add") : $("#in-mom"), v = inp.value.trim();
   if (v && add) { inp.value = ""; saisie(v, false); return; }
   if (v) { D.moments.unshift({ id: newId(), text: v, jour: jourVu }); persist(); }
-  render(); (add ? $("#in-add") : $("#in-mom")).focus();
+  render(); if (document.activeElement) document.activeElement.blur(); window.scrollTo(0, document.body.scrollHeight);
 });
 $("#tabs").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || !D) return;
@@ -529,7 +687,7 @@ $("#tabs").addEventListener("click", (e) => {
 });
 
 /* ---------- Démarrage ---------- */
-[["jour", "sun"], ["Highlights", "spark"], ["Bilan", "moon"], ["Journal", "pen"], ["reglages", "sliders"]].forEach(([k, n], i) => { document.querySelectorAll("#tabs button")[i].querySelector("span").innerHTML = ico(n, 24, 1.6); });
+[["jour", "sun"], ["mur", "wall"], ["Bilan", "moon"], ["Journal", "pen"], ["reglages", "sliders"]].forEach(([k, n], i) => { document.querySelectorAll("#tabs button")[i].querySelector("span").innerHTML = ico(n, 24, 1.6); });
 (async function boot() {
   if (!window.crypto || !crypto.subtle || !window.indexedDB) {
     show(`${sunHead}<h1>Un instant</h1><p>Cet appareil ou cette adresse ne permet pas le chiffrement. Ouvre l'appli depuis son adresse sécurisée (https).</p>`); return;
