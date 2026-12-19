@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2017-f3174c57";
+const VERSION = "20261219-2057-537e9778";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -674,8 +674,8 @@ function jour() {
   ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer quand tu veux.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
-  <h2>${auj ? "Prévu aujourd'hui" : futur ? (jourVu === demain ? "Prévu pour demain" : "Prévu ce jour-là") : "Prévu, pas fait"}</h2><div class="card">${reste.length ? reste.map(ligne).join("") : `<p class="vide">${auj ? "Rien de prévu pour l'instant, et c'est très bien. Touche « Ajouter une action » quand tu veux." : futur ? "Rien pour l'instant. Touche « Ajouter une action »." : "Rien."}</p>`}</div>
-  <button class="btn addbig" data-a="ajout">${ico("plus", 20, 2)} Ajouter une action</button>
+  ${reste.length ? `<h2>${auj ? "Prévu aujourd'hui" : futur ? (jourVu === demain ? "Prévu pour demain" : "Prévu ce jour-là") : "Prévu, pas fait"}</h2><div class="card">${reste.map(ligne).join("")}</div>` : ""}
+  <button class="btn addbig" data-a="ajout">${ico("plus", 20, 2)} ${reste.length || faits.length ? "Ajouter une autre action" : "Ajouter une action"}</button>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
   ${!futur ? `<h2>Moments qui comptent</h2>${(() => { const ml = D.moments.filter((m) => m.jour === jourVu); return ml.length ? `<div class="card">${ml.map((m) => `<div class="moment">${m.photos && m.photos.length ? `<img class="mth" src="${m.photos[0]}" alt="">` : ""}<span class="mt">${esc(m.text || (m.audio ? "Un son" : m.lien ? "Un lien" : "Une photo"))}${m.audio && m.text ? ` ${ico("mic", 13)}` : ""}${m.lien && m.text ? ` ${ico("link", 13)}` : ""}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("")}</div>` : `<button class="momprompt" data-a="souvenir"><b>${auj ? PROMPTS[new Date().getDate() % PROMPTS.length] : "Un bon moment de ce jour-là ?"}</b><small>Un mot, une photo, un son, une musique…</small></button>`; })()}
   <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Écris-le ici…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button type="button" class="ghost" data-a="souvenir" aria-label="Ajouter une photo, un son ou un lien">${ico("image", 22)}</button><button class="ghost" aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>` : ""}`;
