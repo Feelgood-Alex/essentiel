@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2059-97af5499";
+const VERSION = "20261219-2102-79a0b710";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -653,6 +653,69 @@ function mur() {
   <button class="btn" data-a="souvenir" style="margin-top:18px">Ajouter un souvenir</button>`;
 }
 
+/* ---------- Bilan et Journal ---------- */
+const bil = { mode: "semaine", ref: null };
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+function bilanPage() {
+  const auj = aujourdhui(); bil.ref = bil.ref || auj;
+  const [y, m, d] = bil.ref.split("-").map(Number), sem = bil.mode === "semaine";
+  const debut = sem ? new Date(y, m - 1, d - ((new Date(y, m - 1, d).getDay() + 6) % 7)) : new Date(y, m - 1, 1);
+  const fin = sem ? new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + 6) : new Date(y, m, 0);
+  const j0 = ymd(debut), j1 = ymd(fin), courant = auj >= j0 && auj <= j1, dans = (j) => j >= j0 && j <= j1;
+  const jours = []; for (let t = new Date(debut); t <= fin; t = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)) jours.push(ymd(t));
+  const faits = D.items.filter((i) => !i.prive && i.done && dans(i.jour || auj));
+  const parJour = {}; faits.forEach((i) => { const j = i.jour || auj; parJour[j] = (parJour[j] || 0) + 1; });
+  const parCat = {}; faits.forEach((i) => { const c = i.cat && catDe(i.cat) ? i.cat : "autres"; parCat[c] = (parCat[c] || 0) + 1; });
+  const parTag = {}; faits.forEach((i) => (i.tags || []).forEach((t) => { if (tagDe(t)) parTag[t] = (parTag[t] || 0) + 1; }));
+  const moments = D.moments.filter((x) => dans(x.jour || "")), photos = moments.reduce((a, x) => a + (x.photos ? x.photos.length : 0), 0);
+  const ecrits = Object.keys(D.notes || {}).filter((j) => dans(j) && (D.notes[j] || "").trim()).length;
+  const actifs = Object.keys(parJour).length, ecoules = jours.filter((j) => j <= auj).length, max = Math.max(1, ...Object.values(parJour));
+  const n = faits.length, maxC = Math.max(1, ...Object.values(parCat));
+  const fr = (dt, o) => dt.toLocaleDateString("fr-FR", o);
+  const titre = sem ? `Du ${fr(debut, { day: "numeric", month: debut.getMonth() === fin.getMonth() ? undefined : "long" })} au ${fr(fin, { day: "numeric", month: "long" })}` : cap(fr(debut, { month: "long", year: "numeric" }));
+  const quand = courant ? (sem ? "cette semaine" : "ce mois-ci") : "sur cette période";
+  const phrase = n ? `Tu as fait <b>${n}</b> petite${n > 1 ? "s" : ""} chose${n > 1 ? "s" : ""} ${quand}.` : `Aucune action cochée ${quand}, et ce n'est pas grave. Chaque petit pas compte.`;
+  const initiales = ["L", "M", "M", "J", "V", "S", "D"];
+  return `<h1>Mon bilan</h1>
+  <div class="seg" style="margin-top:12px"><button class="${sem ? "on" : ""}" data-bf="mode" data-v="semaine"><span>Semaine</span></button><button class="${!sem ? "on" : ""}" data-bf="mode" data-v="mois"><span>Mois</span></button></div>
+  <div class="datebar" style="margin-top:14px"><button data-bf="prec" aria-label="Période précédente">‹</button><p class="date" style="text-align:center;color:var(--ink);font-weight:500">${titre}</p><button data-bf="suiv" aria-label="Période suivante" ${j1 >= auj ? "disabled" : ""}>›</button></div>
+  <div class="bphrase">${phrase}</div>
+  <div class="bars ${sem ? "" : "mois"}">${jours.map((j, k) => { const c = parJour[j] || 0; return `<div class="bcol ${j > auj ? "fut" : ""} ${j === auj ? "auj" : ""}" title="${c}"><span class="bv" style="height:${c ? Math.max(10, Math.round((c / max) * 100)) : 4}%"></span><i>${sem ? initiales[k] : (k + 1) % 5 === 1 ? k + 1 : ""}</i></div>`; }).join("")}</div>
+  <div class="bstats"><div><b>${actifs}</b><small>jour${actifs > 1 ? "s" : ""} avec une action faite${ecoules ? " sur " + ecoules : ""}</small></div><div><b>${moments.length}</b><small>moment${moments.length > 1 ? "s" : ""} qui compte${moments.length > 1 ? "nt" : ""}${photos ? ` · ${photos} photo${photos > 1 ? "s" : ""}` : ""}</small></div><div><b>${ecrits}</b><small>jour${ecrits > 1 ? "s" : ""} écrit${ecrits > 1 ? "s" : ""} dans le journal</small></div></div>
+  ${n ? `<h2>Par pilier</h2><div class="card">${[...CATS.map((c) => [c.id, c.nom, c.ic]), ["autres", "Autres", "spark"]].filter(([id]) => parCat[id]).map(([id, nom, ic]) => `<div class="pbar"><span class="pn">${ico(ic, 18)}${nom}</span><span class="pt"><i style="width:${Math.round((parCat[id] / maxC) * 100)}%"></i></span><b>${parCat[id]}</b></div>`).join("")}</div>` : ""}
+  ${Object.keys(parTag).length ? `<h2>Étiquettes</h2><div class="stg" style="gap:8px">${Object.entries(parTag).sort((a, b) => b[1] - a[1]).map(([t, c]) => `<span class="tg">${ico(tagDe(t).ic, 14)}${esc(tagDe(t).nom)} · ${c}</span>`).join("")}</div>` : ""}
+  <p class="note" style="text-align:center;margin-top:22px">Ce bilan est là pour te rappeler ce que tu as déjà fait, pas pour te noter.</p>`;
+}
+function journalPage() {
+  const auj = aujourdhui(), notes = D.notes || {};
+  const liste = Object.keys(notes).filter((j) => (notes[j] || "").trim()).sort().reverse();
+  const fmt = (j) => { const [y, m, d] = j.split("-").map(Number); return cap(new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })); };
+  const aujText = (notes[auj] || "").trim();
+  return `<h1>Mon journal</h1><p class="note" style="margin-top:0">Quelques lignes, quand tu en as envie. Rien n'est obligatoire.</p>
+  <button class="momprompt" data-jo="${auj}"><b>${aujText ? "Ce que tu as écrit aujourd'hui" : "Comment s'est passée ta journée ?"}</b><small>${aujText ? esc(aujText.slice(0, 90)) + (aujText.length > 90 ? "…" : "") : "Touche ici pour écrire quelques lignes."}</small></button>
+  ${liste.filter((j) => j !== auj).length ? `<h2>Les jours précédents</h2><div class="jlist">${liste.filter((j) => j !== auj).map((j) => `<button class="jent" data-jo="${j}"><span class="jd">${fmt(j)}</span><span class="jt">${esc(notes[j].trim())}</span></button>`).join("")}</div>` : `<p class="vide" style="margin-top:18px">Tes pages écrites apparaîtront ici, de la plus récente à la plus ancienne.</p>`}
+  <button class="btn" data-jo="pick" style="margin-top:18px">Écrire pour un autre jour</button>`;
+}
+function journalScreen(jour) {
+  D.notes = D.notes || {};
+  const existe = !!(D.notes[jour] || "").trim();
+  const [y, m, d] = jour.split("-").map(Number), date = cap(new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${date}</h1>
+    <textarea class="field" id="jn-tx" rows="12" placeholder="Qu'est-ce qui s'est passé ? Comment tu te sens ? Ce qui t'a plu, ce qui t'a pesé…" style="resize:vertical;margin-top:6px">${esc(D.notes[jour] || "")}</textarea>
+    <p class="note">Tu peux écrire aussi peu que tu veux. Ce texte reste chiffré sur ton téléphone.</p>
+    <div class="grow"></div><button class="btn" id="jn-ok">Enregistrer</button>${existe ? `<button class="link" id="jn-del" style="color:#C0563B">Supprimer cette page</button>` : ""}`);
+  $("#b-back").onclick = back;
+  $("#jn-ok").onclick = () => { const v = $("#jn-tx").value.trim(); if (v) D.notes[jour] = v; else delete D.notes[jour]; persist(); back(); };
+  if (existe) $("#jn-del").onclick = () => {
+    show(`<div class="sun"></div><h1>Supprimer cette page ?</h1><p>Le texte de ce jour sera supprimé du journal.</p><div class="grow"></div><button class="btn danger-btn" id="d-yes">Oui, supprimer</button><button class="link" id="d-no">Garder</button>`);
+    $("#d-yes").onclick = () => { delete D.notes[jour]; persist(); back(); };
+    $("#d-no").onclick = () => journalScreen(jour);
+  };
+}
+function choixJourJournal() {
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Quel jour ?</h1><input class="field" id="jn-date" type="date" value="${aujourdhui()}" max="${aujourdhui()}" style="margin-top:6px"><div class="grow"></div><button class="btn" id="jn-go">Écrire</button>`);
+  $("#b-back").onclick = back; $("#jn-go").onclick = () => { const v = $("#jn-date").value; if (v) journalScreen(v); };
+}
 /* ---------- Pages ---------- */
 const bonjour = () => { const h = new Date().getHours(); return h < 5 ? "Douce nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"; };
 function ligne(i) {
@@ -711,7 +774,7 @@ function ajusterScene() {
 }
 window.addEventListener("resize", ajusterScene);
 function render(label) {
-  app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : view === "mur" ? mur() : bientot(label);
+  app.innerHTML = view === "jour" ? jour() : view === "reglages" ? reglages() : view === "mur" ? mur() : view === "bilan" ? bilanPage() : view === "journal" ? journalPage() : bientot(label);
   if (view !== "jour") { const h = app.querySelector("h1"); if (h) { const w = document.createElement("div"); w.className = "hero"; h.replaceWith(w); w.appendChild(h); } }
   if (view === "jour") chargerMeteo();
   ajusterScene(); requestAnimationFrame(ajusterScene);
@@ -766,6 +829,15 @@ app.addEventListener("click", (e) => {
   const zm = e.target.closest("[data-zoom]");
   if (zm) { const [mid, k] = zm.dataset.zoom.split(":"), mm = D.moments.find((x) => x.id === mid); if (mm && mm.photos) visionneuse(mm.photos, Number(k)); return; }
   if (zm) { const [mid, k] = zm.dataset.zoom.split(":"), mm = D.moments.find((x) => x.id === mid); if (mm) { show(`<img src="${mm.photos[Number(k)]}" alt="" style="width:100%;border-radius:18px"><div class="grow"></div><button class="btn" id="z-ok">Fermer</button>`); $("#z-ok").onclick = back; } return; }
+  const bf = e.target.closest("[data-bf]");
+  if (bf) {
+    const k = bf.dataset.bf, [y, m, d] = (bil.ref || aujourdhui()).split("-").map(Number);
+    if (k === "mode") { bil.mode = bf.dataset.v; bil.ref = aujourdhui(); }
+    else { const sens = k === "prec" ? -1 : 1; bil.ref = ymd(bil.mode === "semaine" ? new Date(y, m - 1, d + 7 * sens) : new Date(y, m - 1 + sens, 1)); }
+    render(); window.scrollTo(0, 0); return;
+  }
+  const jo = e.target.closest("[data-jo]");
+  if (jo) { if (jo.dataset.jo === "pick") choixJourJournal(); else journalScreen(jo.dataset.jo); return; }
   const mf = e.target.closest("[data-mf]");
   if (mf) { const v = mf.dataset.v; if (mf.dataset.mf === "tag") murF.tag = murF.tag === v ? null : v; else murF.type = v || null; render(); return; }
   const ed = e.target.closest("[data-e]");

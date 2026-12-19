@@ -306,3 +306,27 @@ body:not([data-theme="cycle"]) #app>.sun,body:not([data-theme="cycle"]) #app>.to
 .seg button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;font-size:.72rem;color:var(--muted);background:transparent;border:0;border-radius:12px;padding:8px 2px;cursor:pointer}
 .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px -4px rgba(0,0,0,.25)}
 .seg button.on svg{color:var(--accent)}
+
+/* Bilan */
+.bphrase{font-size:1.15rem;line-height:1.4;margin:16px 0 6px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:12px 0 4px}
+.bars.mois{gap:2px}
+.bcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.bcol .bv{display:block;width:100%;max-width:26px;background:var(--accent);border-radius:8px 8px 4px 4px;min-height:4px}
+.bcol i{font-style:normal;font-size:.7rem;color:var(--muted);height:12px;line-height:12px}
+.bcol.fut .bv{background:var(--line)}.bcol.auj i{color:var(--accent);font-weight:700}
+.bars .bcol{height:100%}
+.bcol .bv{flex:none}
+.bstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.bstats>div{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.bstats b{font-size:1.5rem;color:var(--accent)}.bstats small{color:var(--muted);font-size:.72rem;line-height:1.25}
+.pbar{display:grid;grid-template-columns:110px 1fr 28px;gap:10px;align-items:center;padding:8px 0}
+.pbar .pn{display:flex;align-items:center;gap:8px;font-size:.9rem}.pbar .pn svg{color:var(--accent)}
+.pbar .pt{height:8px;background:var(--soft);border-radius:8px;overflow:hidden}.pbar .pt i{display:block;height:100%;background:var(--accent);border-radius:8px}
+.pbar b{text-align:right}
+/* Journal */
+.jlist{display:flex;flex-direction:column;gap:10px}
+.jent{font:inherit;color:var(--ink);text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.jent .jd{font-size:.8rem;color:var(--muted)}
+.jent .jt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;line-height:1.4}
+.btn[data-jo]{display:block;width:100%;padding:15px 20px}
