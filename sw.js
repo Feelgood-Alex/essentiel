@@ -1,5 +1,5 @@
 // Hors connexion : réseau d'abord, copie locale en secours. (Ne stocke que les fichiers de l'appli, jamais tes données.)
-const NOM = "fge-20261219-2225-14a5ccf8";
+const NOM = "fge-20261219-2227-8342428a";
 const FICHIERS = ["./", "index.html", "styles.css", "src/themes.js", "src/crypto.js", "src/vault.js", "src/app.js", "manifest.webmanifest", "icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(NOM).then((c) => c.addAll(FICHIERS))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== NOM).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

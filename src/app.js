@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2225-14a5ccf8";
+const VERSION = "20261219-2227-8342428a";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -100,6 +100,7 @@ const IC = {
   bed: '<path d="M3 19V5.5M3 15h18v4M21 15v-2.5a3 3 0 0 0-3-3h-7.5V15M7 12.8a1.8 1.8 0 1 0 0-.01"/>',
   shield: '<path d="M12 3l8 3v5.8c0 4.8-3.4 8-8 9.2-4.6-1.2-8-4.4-8-9.2V6zM12 15.5s-3-1.8-3-4a1.7 1.7 0 0 1 3-1.1 1.7 1.7 0 0 1 3 1.1c0 2.2-3 4-3 4z"/>',
   cross: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  hand: '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V13c0 4-2 7-6 7-3 0-4.5-1.5-6-4l-1.5-2.5a1.5 1.5 0 0 1 2.4-1.7L8 14"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   body: '<circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M7 10l5 1 5-1M9 21l3-7 3 7"/>',
   pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
@@ -550,13 +551,27 @@ function espaceProgres() {
     return `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span><span class="lsub">${lignes.join("<br>")}</span></span></div>`;
   }).join("")}</div>`;
 }
+const SUGGESTIONS = {
+  esp: [["Alcool", "wine"], ["Tabac", "cigarette"], ["Cannabis", "cannabis"], ["Jeux d'argent", "dice"], ["Jeux vidéo", "gamepad"], ["Écrans", "phone"], ["Médicaments", "pill"]],
+  sex: [["Câlin", "heart"], ["Baiser", "lips"], ["Caresses", "hand"], ["Masturbation", "flame"], ["Rapport bucal", "star"], ["Faire l'amour", "bed"], ["Avec protection", "shield"]]
+};
+function espaceSuggestions(retour) {
+  const E = espD(), deja = (n) => E.symboles.some((x) => x.nom.toLowerCase() === n.toLowerCase());
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Suggestions</h1>
+    <p>Touche ceux que tu veux suivre. Tu pourras les renommer, changer leur picto ou en créer d'autres.</p>
+    <div class="ptabs wrap">${SUGGESTIONS[espK].map(([n, ic]) => `<button class="${deja(n) ? "on" : ""}" data-su="${esc(n)}" ${deja(n) ? "disabled" : ""}>${ico(ic, 16)} ${esc(n)}</button>`).join("")}</div>
+    <div class="grow"></div><button class="btn" id="su-ok">Terminé</button>`);
+  $("#b-back").onclick = retour; $("#su-ok").onclick = retour;
+  gate.querySelectorAll("[data-su]").forEach((b) => (b.onclick = () => { const f = SUGGESTIONS[espK].find((x) => x[0] === b.dataset.su); E.symboles.push({ id: newId(), nom: f[0], ic: f[1] }); persist(); espaceSuggestions(retour); }));
+}
 function espaceSuivi(jour) {
   const E = espD(), cochés = E.jours[jour] || [];
   const [y, m, d] = jour.split("-").map(Number), lib = new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${lib.charAt(0).toUpperCase() + lib.slice(1)}</h1>
     <div class="datebar" style="justify-content:space-between"><button id="es-p" aria-label="Jour précédent">‹</button><span></span><button id="es-n" aria-label="Jour suivant" ${jour >= aujourdhui() ? "disabled" : ""}>›</button></div>
-    ${E.symboles.length ? (E.quant && espK === "esp" ? `<p>Pour chaque symbole, le nombre de ce jour. Laisse à 0 si rien.</p><div class="card">${E.symboles.map((x) => { const n = (E.qte && E.qte[jour] && E.qte[jour][x.id]) || 0; return `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><span style="display:flex;gap:10px;align-items:center"><button class="link" data-qm="${x.id}" aria-label="Moins">−</button><b>${n}</b><button class="link" data-qp="${x.id}" aria-label="Plus">+</button></span></div>`; }).join("")}</div>` : `<p>Touche ce qui correspond à ce jour.</p><div class="ptabs wrap">${E.symboles.map((x) => `<button class="${cochés.includes(x.id) ? "on" : ""}" data-sy="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>`) : `<p>Tu n'as pas encore de symbole. Crée les tiens, avec les mots que tu veux.</p>`}
-    <button class="link" id="es-add" style="text-align:left;padding:12px 0 0">${ico("plus", 16)} Ajouter un symbole</button>
+    ${E.symboles.length ? (E.quant && espK === "esp" ? `<p>Pour chaque symbole, le nombre de ce jour. Laisse à 0 si rien.</p><div class="card">${E.symboles.map((x) => { const n = (E.qte && E.qte[jour] && E.qte[jour][x.id]) || 0; return `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><span style="display:flex;gap:10px;align-items:center"><button class="link" data-qm="${x.id}" aria-label="Moins">−</button><b>${n}</b><button class="link" data-qp="${x.id}" aria-label="Plus">+</button></span></div>`; }).join("")}</div>` : `<p>Touche ce qui correspond à ce jour.</p><div class="ptabs wrap">${E.symboles.map((x) => `<button class="${cochés.includes(x.id) ? "on" : ""}" data-sy="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>`) : `<p>Tu n'as pas encore de symbole. Pars des suggestions, ou crée les tiens avec les mots que tu veux.</p>`}
+    <button class="link" id="es-sug" style="text-align:left;padding:12px 0 0">${ico("plus", 16)} Voir les suggestions</button>
+    <button class="link" id="es-add" style="text-align:left;padding:6px 0 0">${ico("plus", 16)} Créer un symbole à moi</button>
     ${E.symboles.length ? `<button class="link" id="es-gerer" style="text-align:left;padding:6px 0 0">Gérer mes symboles</button>` : ""}<div class="grow"></div>`);
   $("#b-back").onclick = espaceHome;
   $("#es-p").onclick = () => espaceSuivi(deplacer(jour, -1)); $("#es-n").onclick = () => espaceSuivi(deplacer(jour, 1));
@@ -565,6 +580,7 @@ function espaceSuivi(jour) {
   gate.querySelectorAll("[data-qp]").forEach((b) => (b.onclick = () => qset(b.dataset.qp, 1)));
   gate.querySelectorAll("[data-qm]").forEach((b) => (b.onclick = () => qset(b.dataset.qm, -1)));
   $("#es-add").onclick = () => espaceSymbole(null, () => espaceSuivi(jour));
+  $("#es-sug").onclick = () => espaceSuggestions(() => espaceSuivi(jour));
   if ($("#es-gerer")) $("#es-gerer").onclick = () => espaceGerer(() => espaceSuivi(jour));
 }
 function espaceSymbole(id, retour) {
