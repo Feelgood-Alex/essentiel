@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2145-461e943b";
+const VERSION = "20261219-2225-14a5ccf8";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -85,6 +85,21 @@ const IC = {
   cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   chevl: '<path d="M15 6l-6 6 6 6"/>',
+  wine: '<path d="M7 3h10l-.8 6.5a4.2 4.2 0 0 1-8.4 0zM12 13.7V21M8 21h8M7.4 8h9.2"/>',
+  beer: '<path d="M6 7h10v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zM16 10h2.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H16M6 7c0-2 1.6-3 3-3s2 .8 3 .8S14 4 16 4v3M10 11v5"/>',
+  bottle: '<path d="M10 2.5h4V6l2 3.2V20a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 20V9.2L10 6zM8 13.5h8"/>',
+  cigarette: '<path d="M3 15.5h13.5v4H3zM16.5 15.5v4M19.5 15.5v4M18 12.5c-1.6-1.4 1.6-2.4 0-4.2M21 12.5c-1.6-1.4 1.6-2.4 0-4.2"/>',
+  cannabis: '<path d="M12 22v-8M12 14c-1.5-3-1.5-8 0-12 1.5 4 1.5 9 0 12zM12 15c-3.5.3-6.8-1.3-9-5 3.8-.5 7 1.2 9 5zM12 15c3.5.3 6.8-1.3 9-5-3.8-.5-7 1.2-9 5zM12 18c-2.5.5-5-.2-7.5-2.5 2.8-1 5.5-.5 7.5 2.5zM12 18c2.5.5 5-.2 7.5-2.5-2.8-1-5.5-.5-7.5 2.5z"/>',
+  needle: '<path d="M4 20l5-5M13.5 5.5l5 5M11 8l5 5-6 6-5-5zM16 3l5 5M14.5 4.5l5 5"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>',
+  gamepad: '<path d="M6.5 7.5h11a4.5 4.5 0 0 1 4.4 5.4l-.6 3a2.8 2.8 0 0 1-4.7 1.5L15 15.5H9l-1.6 1.9a2.8 2.8 0 0 1-4.7-1.5l-.6-3a4.5 4.5 0 0 1 4.4-5.4zM8 10.5v3M6.5 12h3M16 11.5h.01M18 13.5h.01"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  drop: '<path d="M12 3s6.2 6.4 6.2 11a6.2 6.2 0 0 1-12.4 0C5.8 9.4 12 3 12 3z"/>',
+  flame: '<path d="M12 22c3.9 0 7-2.9 7-6.8 0-3-1.8-5-3-7-1 1.8-2 2.8-3.2 2.8C12.8 6.5 11 4.5 9 2.5c0 4.2-4 6.2-4 12.2C5 19 8.1 22 12 22z"/>',
+  lips: '<path d="M2.8 12.2c2.8-3.8 5.8-4.4 9.2-2.2 3.4-2.2 6.4-1.6 9.2 2.2-2.6 4.6-5.7 6.3-9.2 6.3s-6.6-1.7-9.2-6.3zM2.8 12.2h18.4"/>',
+  bed: '<path d="M3 19V5.5M3 15h18v4M21 15v-2.5a3 3 0 0 0-3-3h-7.5V15M7 12.8a1.8 1.8 0 1 0 0-.01"/>',
+  shield: '<path d="M12 3l8 3v5.8c0 4.8-3.4 8-8 9.2-4.6-1.2-8-4.4-8-9.2V6zM12 15.5s-3-1.8-3-4a1.7 1.7 0 0 1 3-1.1 1.7 1.7 0 0 1 3 1.1c0 2.2-3 4-3 4z"/>',
+  cross: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   body: '<circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M7 10l5 1 5-1M9 21l3-7 3 7"/>',
   pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
@@ -433,7 +448,10 @@ function piliersScreen() {
   $("#pe-new").onclick = () => pilierForm(null, () => piliersScreen());
 }
 /* ---------- Espace discret (suivi personnel + questionnaires) ---------- */
-const ESP_ICONS = ["leaf", "cloud", "moon", "star", "heart", "book", "lock", "flower"];
+const ICONS_ADD = ["wine", "beer", "bottle", "cigarette", "cannabis", "pill", "needle", "dice", "gamepad", "phone", "coffee", "drop", "leaf", "moon", "star", "heart"];
+const ICONS_SEX = ["heart", "flame", "lips", "bed", "shield", "drop", "cross", "users", "smile", "flower", "moon", "star"];
+const espIcons = () => (espK === "esp" ? ICONS_ADD : ICONS_SEX);
+const ESP_ICONS = ICONS_ADD;
 let espK = "esp";
 const espD = () => (D[espK] = D[espK] || { on: false, nom: espK === "esp" ? "Addiction" : "Sexualité", ic: "leaf", symboles: [], jours: {}, tests: [] });
 const espNom = (k) => (k === "esp" ? "Addiction" : "Sexualité");
@@ -452,7 +470,7 @@ const QUESTIONNAIRES = {
 };
 function espaceAcces() { return espD().on; }
 function espaceReglages() {
-  return `<h2>Volets facultatifs</h2><div class="card">${["esp", "sex"].map((k) => `<button class="setrow" data-a="vtog:${k}"><span>Afficher le volet ${espNom(k).toLowerCase()}</span><span>${espOn(k) ? "Oui" : "Non"}</span></button>${espOn(k) ? `<button class="setrow" data-a="vopen:${k}"><span>${espNom(k)}</span><span>Ouvrir</span></button>` : ""}`).join("")}</div>`;
+  return `<h2>Volets facultatifs</h2><div class="card">${["esp", "sex"].map((k) => `<button class="setrow" data-a="vtog:${k}"><span style="display:flex;gap:10px;align-items:center">${ico(k === "esp" ? "wine" : "flame", 20)}Afficher le volet ${espNom(k).toLowerCase()}</span><span>${espOn(k) ? "Oui" : "Non"}</span></button>${espOn(k) ? `<button class="setrow" data-a="vopen:${k}"><span>${espNom(k)}</span><span>Ouvrir</span></button>` : ""}`).join("")}</div>`;
 }
 function espaceHome() {
   const E = espD();
@@ -550,12 +568,12 @@ function espaceSuivi(jour) {
   if ($("#es-gerer")) $("#es-gerer").onclick = () => espaceGerer(() => espaceSuivi(jour));
 }
 function espaceSymbole(id, retour) {
-  const E = espD(), ex = id ? E.symboles.find((x) => x.id === id) : null; let ic = ex ? ex.ic : "leaf";
+  const E = espD(), ex = id ? E.symboles.find((x) => x.id === id) : null; let ic = ex ? ex.ic : espIcons()[0];
   const rend = () => {
     const nom = $("#sy-nom") ? $("#sy-nom").value : ex ? ex.nom : "";
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${ex ? "Modifier" : "Nouveau symbole"}</h1>
       <input class="field" id="sy-nom" maxlength="30" placeholder="Son nom" value="${esc(nom)}" autocomplete="off">
-      <h2>Son picto</h2><div class="pictos">${[...new Set([ic, ...PICTOS_PIL])].map((p) => `<button class="${p === ic ? "on" : ""}" data-pi="${p}">${ico(p, 24)}</button>`).join("")}</div>
+      <h2>Son picto</h2><div class="pictos">${[...new Set([ic, ...espIcons(), ...PICTOS_PIL])].map((p) => `<button class="${p === ic ? "on" : ""}" data-pi="${p}">${ico(p, 24)}</button>`).join("")}</div>
       <div class="grow"></div><button class="btn" id="sy-ok">${ex ? "Enregistrer" : "Créer"}</button>${ex ? `<button class="link" id="sy-del" style="color:#C0563B">Supprimer ce symbole</button>` : ""}`);
     $("#b-back").onclick = retour;
     gate.querySelectorAll("[data-pi]").forEach((b) => (b.onclick = () => { ic = b.dataset.pi; rend(); }));
