@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2126-20c90b0f";
+const VERSION = "20261219-2132-56913792";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -549,7 +549,18 @@ function espaceResultat(k, score) {
   $("#r-keep").onclick = () => { E.tests.push({ id: newId(), type: k, jour: aujourdhui(), score }); persist(); espaceTests(); };
   $("#r-skip").onclick = espaceTests; $("#r-aide").onclick = espaceAide;
 }
+const RESSOURCES = [
+  ["Alcool Info Service", "Infos, auto-évaluation, chat et écoute (Santé publique France)", "https://www.alcool-info-service.fr"],
+  ["Drogues Info Service", "Infos, chat, annuaire des structures près de chez toi", "https://www.drogues-info-service.fr"],
+  ["Joueurs Info Service", "Jeux d'argent : écoute, chat, proches aussi", "https://www.joueurs-info-service.fr"],
+  ["Tabac Info Service", "Aide à l'arrêt du tabac, suivi par un tabacologue", "https://www.tabac-info-service.fr"],
+  ["Alcooliques Anonymes France", "Groupes de parole gratuits, réunions partout en France", "https://www.alcooliques-anonymes.fr"],
+  ["Narcotiques Anonymes France", "Groupes d'entraide, environ 200 réunions par semaine dont en ligne", "https://www.narcotiquesanonymes.org"],
+  ["Addictions France", "Association : accompagnement, centres de soins, ressources", "https://addictions-france.org"],
+  ["sante.fr : aide entre pairs", "Page officielle sur l'entraide et les groupes de pairs", "https://www.sante.fr/node/798469"]
+];
 function espaceAide() {
+  const E = espD();
   if (espK === "sex") {
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Repères et aide</h1>
     <h2>Écoute gratuite</h2><div class="card"><a class="setrow" href="tel:0800081111"><span>Sexualités Info Santé<br><small>0 800 08 11 11 · gratuit, anonyme</small></span><span>Appeler</span></a></div><p class="note">Vérifie le numéro et les horaires sur le site officiel avant de t'y fier.</p><div class="grow"></div>`);
@@ -561,8 +572,16 @@ function espaceAide() {
       <a class="setrow" href="tel:0980980930"><span>Alcool Info Service<br><small>0 980 980 930 · 8 h à 2 h, 7 j/7, anonyme</small></span><span>Appeler</span></a>
       <a class="setrow" href="tel:0800231313"><span>Drogues Info Service<br><small>0 800 23 13 13 · 8 h à 2 h, 7 j/7, anonyme</small></span><span>Appeler</span></a>
       <a class="setrow" href="tel:3989"><span>Tabac Info Service<br><small>39 89 · 8 h à 20 h, lundi au samedi (appel payant)</small></span><span>Appeler</span></a>
-    </div><p class="note">Sources : Santé publique France, OFDT. Vérifie les horaires sur les sites officiels.</p><div class="grow"></div>`);
+      <a class="setrow" href="tel:0974751313"><span>Joueurs Info Service<br><small>09 74 75 13 13 · 8 h à 2 h, 7 j/7, anonyme</small></span><span>Appeler</span></a>
+      <a class="setrow" href="tel:0969394020"><span>Alcooliques Anonymes<br><small>09 69 39 40 20 · permanence, à vérifier sur leur site</small></span><span>Appeler</span></a>
+    </div>
+    <h2>Sites fiables</h2><div class="card">${RESSOURCES.map(([n, d, u]) => `<a class="setrow" href="${u}" target="_blank" rel="noopener noreferrer"><span>${n}<br><small>${d}</small></span><span>Ouvrir</span></a>`).join("")}</div>
+    <h2>Mes liens</h2>${(E.liens || []).length ? `<div class="card">${E.liens.map((l) => `<div class="setrow" style="gap:8px"><a href="${esc(l.u)}" target="_blank" rel="noopener noreferrer" style="flex:1;text-decoration:none;color:inherit">${esc(l.n)}<br><small>${esc(new URL(l.u).hostname.replace(/^www\./, ""))}</small></a><button class="link" data-ld="${l.id}" aria-label="Retirer">${ico("x", 16)}</button></div>`).join("")}</div>` : `<p class="note">Aucun lien à toi pour l'instant.</p>`}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="field" id="ln-n" placeholder="Nom" maxlength="40" style="flex:1 1 100%"><input class="field" id="ln-u" placeholder="https://…" inputmode="url" autocapitalize="off" style="flex:1 1 100%"><button class="btn" id="ln-ok">Ajouter ce lien</button></div>
+    <p class="note">Sources : Santé publique France, OFDT, sites des associations. Je n'ai pas pu tout confirmer : vérifie numéros et horaires sur chaque site.</p><div class="grow"></div>`);
   $("#b-back").onclick = espaceHome;
+  gate.querySelectorAll("[data-ld]").forEach((b) => (b.onclick = () => { E.liens = E.liens.filter((l) => l.id !== b.dataset.ld); persist(); espaceAide(); }));
+  $("#ln-ok").onclick = () => { const n = $("#ln-n").value.trim(); let u = $("#ln-u").value.trim(); if (u && !/^https?:\/\//i.test(u)) u = "https://" + u; try { if (!n || !/^https?:$/.test(new URL(u).protocol)) throw 0; } catch { $("#ln-n").focus(); return; } (E.liens = E.liens || []).push({ id: newId(), n, u }); persist(); espaceAide(); };
 }
 function ajoutScreen() {
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
