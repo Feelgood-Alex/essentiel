@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2227-8342428a";
+const VERSION = "20261219-2228-6bb869ea";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -1273,6 +1273,20 @@ $("#tabs").addEventListener("click", (e) => {
     let dejaSw = !!navigator.serviceWorker.controller; // recharge seule quand une nouvelle version prend la main
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (dejaSw) { V.flush().finally(() => location.reload()); } dejaSw = true; });
   }
+  // Mise à jour simple : au retour dans l'appli, on compare la version en ligne ; si elle a changé, on recharge.
+  const verifierVersion = async () => {
+    if (VERSION === "dev" || !navigator.onLine) return;
+    try {
+      const t = await (await fetch("src/app.js?v=" + Date.now(), { cache: "no-store" })).text(), m = t.match(/^const VERSION = "([^"]+)"/m);
+      if (!m || m[1] === VERSION) return;
+      const occupe = !gate.hidden || [...document.querySelectorAll("input,textarea")].some((i) => i.value && i.type !== "hidden");
+      if (occupe) { if (!document.getElementById("maj")) { const b = document.createElement("button"); b.id = "maj"; b.textContent = "Nouvelle version : toucher pour mettre à jour"; b.onclick = () => V.flush().finally(() => location.reload()); document.body.appendChild(b); } return; }
+      V.flush().finally(() => location.reload());
+    } catch {}
+  };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierVersion(); });
+  window.addEventListener("pageshow", verifierVersion);
+  setTimeout(verifierVersion, 4000);
   if (!(await V.init())) return accueil();
   if (V.hasPin()) return verrou();
   D = await V.openWithoutPin(); ouvrir();
