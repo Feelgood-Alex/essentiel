@@ -179,3 +179,4 @@ body{position:relative}
 .sl{display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none;background:var(--soft);padding:8px 12px;border-radius:12px;align-self:flex-start;font-size:.9rem}
 .stg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .btn.ghost{background:var(--soft);color:var(--accent);display:flex;gap:8px;align-items:center;justify-content:center}
+#tabs{z-index:5}
