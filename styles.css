@@ -295,3 +295,14 @@ body.viewing #tabs{display:none}
 [data-theme="cycle"] #bandeau{padding-top:calc(10px + env(safe-area-inset-top))}
 [data-theme="cycle"] #bandeau span::before,[data-theme="cycle"] #bandeau span::after{display:block}
 body:not([data-theme="cycle"]) #app>.sun,body:not([data-theme="cycle"]) #app>.top,body:not([data-theme="cycle"]) .hero>.sun{display:none}
+
+/* Mur : étiquettes (au-dessus, en contour) et type (en segments) bien distincts */
+.flab{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.tagrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tagrow::-webkit-scrollbar{display:none}
+.tagrow button{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.85rem;color:var(--accent);background:transparent;border:1.5px solid var(--accent);border-radius:999px;padding:7px 13px;cursor:pointer}
+.tagrow button.on{background:var(--accent);color:var(--on-accent)}
+.seg{display:flex;background:var(--soft);border-radius:16px;padding:4px;gap:2px}
+.seg button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;font-size:.72rem;color:var(--muted);background:transparent;border:0;border-radius:12px;padding:8px 2px;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 2px 8px -4px rgba(0,0,0,.25)}
+.seg button.on svg{color:var(--accent)}

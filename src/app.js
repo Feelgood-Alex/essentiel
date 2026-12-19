@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2057-537e9778";
+const VERSION = "20261219-2059-97af5499";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -641,8 +641,8 @@ function mur() {
   const fmt = (j) => { const [y, mo, d] = j.split("-").map(Number); return new Date(y, mo - 1, d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
   const trie = [...liste].sort((a, b) => (b.jour || "").localeCompare(a.jour || "") || (b.t || 0) - (a.t || 0));
   return `<div class="sun"></div><h1>Mon mur</h1><p class="note" style="margin-top:0">Ce qui t'a fait du bien : mots, photos, sons, musiques. Pour te ressourcer.</p>
-  <div class="ptabs wrap">${TYPES.map(([k, n, i]) => `<button class="${(murF.type || "") === k ? "on" : ""}" data-mf="type" data-v="${k}">${ico(i, 16)} ${n}</button>`).join("")}</div>
-  ${(D.tags || []).length ? `<div class="ptabs wrap">${(D.tags || []).map((t) => `<button class="${murF.tag === t.id ? "on" : ""}" data-mf="tag" data-v="${t.id}">${ico(t.ic, 16)} ${esc(t.nom)}</button>`).join("")}</div>` : ""}
+  ${(D.tags || []).length ? `<div class="flab">Étiquettes</div><div class="tagrow">${(D.tags || []).map((t) => `<button class="${murF.tag === t.id ? "on" : ""}" data-mf="tag" data-v="${t.id}">${ico(t.ic, 16)} ${esc(t.nom)}</button>`).join("")}</div>` : ""}
+  <div class="flab">Afficher</div><div class="seg">${TYPES.map(([k, n, i]) => `<button class="${(murF.type || "") === k ? "on" : ""}" data-mf="type" data-v="${k}" aria-label="${n}">${ico(i, 16)}<span>${n}</span></button>`).join("")}</div>
   ${trie.length ? `<div class="mur">${trie.map((m) => `<article class="souv">
     <div class="sd">${fmt(m.jour || aujourdhui())}</div>
     ${m.photos?.length ? `<div class="car"><div class="sp" data-car="${m.id}">${m.photos.map((p, k) => `<img src="${p}" alt="Photo ${k + 1}" data-zoom="${m.id}:${k}" loading="lazy">`).join("")}</div>${m.photos.length > 1 ? `<span class="cnt">1 / ${m.photos.length}</span><div class="dots">${m.photos.map((_, k) => `<i class="${k ? "" : "on"}"></i>`).join("")}</div>` : ""}<button class="fs" data-zoom="${m.id}:0" aria-label="Voir en plein écran">${ico("expand", 18)}</button></div>` : ""}
@@ -766,6 +766,8 @@ app.addEventListener("click", (e) => {
   const zm = e.target.closest("[data-zoom]");
   if (zm) { const [mid, k] = zm.dataset.zoom.split(":"), mm = D.moments.find((x) => x.id === mid); if (mm && mm.photos) visionneuse(mm.photos, Number(k)); return; }
   if (zm) { const [mid, k] = zm.dataset.zoom.split(":"), mm = D.moments.find((x) => x.id === mid); if (mm) { show(`<img src="${mm.photos[Number(k)]}" alt="" style="width:100%;border-radius:18px"><div class="grow"></div><button class="btn" id="z-ok">Fermer</button>`); $("#z-ok").onclick = back; } return; }
+  const mf = e.target.closest("[data-mf]");
+  if (mf) { const v = mf.dataset.v; if (mf.dataset.mf === "tag") murF.tag = murF.tag === v ? null : v; else murF.type = v || null; render(); return; }
   const ed = e.target.closest("[data-e]");
   if (ed) { actionScreen(ed.dataset.e); return; }
   const mo = e.target.closest("[data-m]");
