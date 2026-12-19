@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2116-acc32939";
+const VERSION = "20261219-2126-20c90b0f";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -432,7 +432,10 @@ function piliersScreen() {
 }
 /* ---------- Espace discret (suivi personnel + questionnaires) ---------- */
 const ESP_ICONS = ["leaf", "cloud", "moon", "star", "heart", "book", "lock", "flower"];
-const espD = () => (D.esp = D.esp || { on: false, nom: "Mon espace", ic: "leaf", symboles: [], jours: {}, tests: [] });
+let espK = "esp";
+const espD = () => (D[espK] = D[espK] || { on: false, nom: espK === "esp" ? "Addiction" : "Sexualité", ic: "leaf", symboles: [], jours: {}, tests: [] });
+const espNom = (k) => (k === "esp" ? "Addiction" : "Sexualité");
+const espOn = (k) => !!(D[k] && D[k].on);
 const FREQ5 = ["Jamais", "Rarement", "De temps en temps", "Assez souvent", "Très souvent"];
 const QUESTIONNAIRES = {
   auditc: { nom: "Alcool : 3 questions", intro: "Trois questions courtes, inspirées du test AUDIT-C de l'OMS. Réponds au plus proche de ta réalité, personne ne te juge.", q: [
@@ -447,41 +450,22 @@ const QUESTIONNAIRES = {
 };
 function espaceAcces() { return espD().on; }
 function espaceReglages() {
-  const E = espD();
-  return `<h2>Espace discret</h2><div class="card"><button class="setrow" data-a="espace"><span>${esc(E.on ? E.nom : "Espace personnel")}<br><small>${E.on ? "Ouvrir" : "Désactivé. Ni sur l'accueil, ni dans le menu."}</small></span><span>${E.on ? "Ouvrir" : "Régler"}</span></button></div>`;
-}
-function espaceReglage() {
-  const E = espD();
-  const rend = () => {
-    const nom = $("#es-nom") ? $("#es-nom").value : E.nom;
-    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Espace discret</h1>
-      <p>Un coin à part, caché par défaut, pour suivre ce que tu veux avec tes propres symboles. Il n'apparaît jamais sur l'accueil, il n'y a aucune notification, et l'appli n'en tire aucune conclusion.</p>
-      <div class="card"><button class="setrow" id="es-tog"><span>Espace activé</span><span>${E.on ? "Oui" : "Non"}</span></button></div>
-      <h2>Son nom (neutre)</h2><input class="field" id="es-nom" maxlength="24" value="${esc(nom)}" autocomplete="off">
-      <h2>Son icône</h2><div class="pictos">${ESP_ICONS.map((p) => `<button class="${p === E.ic ? "on" : ""}" data-ei="${p}">${ico(p, 24)}</button>`).join("")}</div>
-      <div class="grow"></div><button class="btn" id="es-ok">${E.on ? "Enregistrer" : "Enregistrer"}</button>${E.on ? `<button class="link" id="es-open">Ouvrir l'espace</button>` : ""}`);
-    $("#b-back").onclick = back;
-    $("#es-tog").onclick = () => { E.nom = $("#es-nom").value.trim() || "Mon espace"; E.on = !E.on; persist(); rend(); };
-    gate.querySelectorAll("[data-ei]").forEach((b) => (b.onclick = () => { E.nom = $("#es-nom").value.trim() || "Mon espace"; E.ic = b.dataset.ei; rend(); }));
-    $("#es-ok").onclick = () => { E.nom = $("#es-nom").value.trim() || "Mon espace"; persist(); back(); };
-    if ($("#es-open")) $("#es-open").onclick = () => { E.nom = $("#es-nom").value.trim() || "Mon espace"; persist(); espaceHome(); };
-  };
-  rend();
+  return `<h2>Volets facultatifs</h2><div class="card">${["esp", "sex"].map((k) => `<button class="setrow" data-a="vtog:${k}"><span>Afficher le volet ${espNom(k).toLowerCase()}</span><span>${espOn(k) ? "Oui" : "Non"}</span></button>${espOn(k) ? `<button class="setrow" data-a="vopen:${k}"><span>${espNom(k)}</span><span>Ouvrir</span></button>` : ""}`).join("")}</div>`;
 }
 function espaceHome() {
   const E = espD();
-  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${esc(E.nom)}</h1>
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${espNom(espK)}</h1>
     <p>Rien n'est jugé ici. C'est pour toi.</p>
     <div class="card">
       <button class="setrow" data-es="suivi"><span>Suivi du jour<br><small>Tes symboles, jour par jour</small></span><span>›</span></button>
       <button class="setrow" data-es="hist"><span>Vue d'ensemble<br><small>Semaine ou mois, sans score</small></span><span>›</span></button>
-      <button class="setrow" data-es="tests"><span>Questionnaires<br><small>Alcool, cannabis. Facultatif.</small></span><span>›</span></button>
+      ${espK === "esp" ? `<button class="setrow" data-es="tests"><span>Questionnaires<br><small>Alcool, cannabis. Facultatif.</small></span><span>›</span></button>` : ""}
       <button class="setrow" data-es="aide"><span>Repères et aide<br><small>Repères officiels, numéros gratuits</small></span><span>›</span></button>
-    </div><button class="link" id="es-reg" style="text-align:left;padding:12px 0 0">Nom, icône, désactiver</button><div class="grow"></div>`);
-  $("#b-back").onclick = back; $("#es-reg").onclick = espaceReglage;
+    </div><div class="grow"></div>`);
+  $("#b-back").onclick = back;
   gate.querySelector("[data-es=suivi]").onclick = () => espaceSuivi(aujourdhui());
   gate.querySelector("[data-es=hist]").onclick = () => espaceVue("semaine", 0);
-  gate.querySelector("[data-es=tests]").onclick = espaceTests;
+  if (gate.querySelector("[data-es=tests]")) gate.querySelector("[data-es=tests]").onclick = espaceTests;
   gate.querySelector("[data-es=aide]").onclick = espaceAide;
 }
 function espaceSuivi(jour) {
@@ -566,6 +550,11 @@ function espaceResultat(k, score) {
   $("#r-skip").onclick = espaceTests; $("#r-aide").onclick = espaceAide;
 }
 function espaceAide() {
+  if (espK === "sex") {
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Repères et aide</h1>
+    <h2>Écoute gratuite</h2><div class="card"><a class="setrow" href="tel:0800081111"><span>Sexualités Info Santé<br><small>0 800 08 11 11 · gratuit, anonyme</small></span><span>Appeler</span></a></div><p class="note">Vérifie le numéro et les horaires sur le site officiel avant de t'y fier.</p><div class="grow"></div>`);
+    $("#b-back").onclick = espaceHome; return;
+  }
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Repères et aide</h1>
     <h2>Alcool : repères officiels</h2><p>Santé publique France : au maximum 2 verres par jour, au maximum 10 par semaine, et des jours sans alcool. Ces repères valent pour un adulte en bonne santé. Les risques existent dès le premier verre.</p>
     <h2>Écoute gratuite</h2><div class="card">
@@ -1028,7 +1017,8 @@ async function action(a) {
   } else if (a === "souvenir") { momentScreen(null); return;
   } else if (a === "etiq") { etiquettes(); return;
   } else if (a === "pil") { piliersScreen(); return;
-  } else if (a === "espace") { espD().on ? espaceHome() : espaceReglage(); return;
+  } else if (a.startsWith("vtog:")) { espK = a.slice(5); const E = espD(); E.on = !E.on; persist(); render(); return;
+  } else if (a.startsWith("vopen:")) { espK = a.slice(6); espaceHome(); return;
   } else if (a === "visite") { visite(0); return;
   } else if (a === "intro") { await presentation(true);
   } else if (a === "install") { await guideInstall();
