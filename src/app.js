@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2141-2cdfe7fe";
+const VERSION = "20261219-2145-461e943b";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -462,25 +462,90 @@ function espaceHome() {
       <button class="setrow" data-es="suivi"><span>Suivi du jour<br><small>Tes symboles, jour par jour</small></span><span>›</span></button>
       <button class="setrow" data-es="hist"><span>Vue d'ensemble<br><small>Semaine ou mois, sans score</small></span><span>›</span></button>
       ${espK === "esp" ? `<button class="setrow" data-es="tests"><span>Questionnaires<br><small>Alcool, cannabis. Facultatif.</small></span><span>›</span></button>` : ""}
+      ${espK === "esp" ? `<button class="setrow" data-es="opts"><span>Options<br><small>Page principale, quantités, objectif</small></span><span>›</span></button>` : ""}
       <button class="setrow" data-es="aide"><span>Repères et aide<br><small>Repères officiels, numéros gratuits</small></span><span>›</span></button>
     </div><div class="grow"></div>`);
   $("#b-back").onclick = back;
   gate.querySelector("[data-es=suivi]").onclick = () => espaceSuivi(aujourdhui());
   gate.querySelector("[data-es=hist]").onclick = () => espaceVue("semaine", 0);
+  if (gate.querySelector("[data-es=opts]")) gate.querySelector("[data-es=opts]").onclick = espaceOptions;
   if (gate.querySelector("[data-es=tests]")) gate.querySelector("[data-es=tests]").onclick = espaceTests;
   gate.querySelector("[data-es=aide]").onclick = espaceAide;
+}
+function espaceOptions() {
+  const E = espD();
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Options</h1>
+    <div class="card">
+      <button class="setrow" id="op-home"><span>Afficher sur la page principale<br><small>Une carte discrète sur Mon jour, avec une icône neutre</small></span><span>${E.home ? "Oui" : "Non"}</span></button>
+      <button class="setrow" id="op-q"><span>Suivre des quantités<br><small>Un compteur + / − en plus de « oui »</small></span><span>${E.quant ? "Oui" : "Non"}</span></button>
+      <button class="setrow" id="op-o"><span>Se fixer un objectif<br><small>${(E.obj || []).length ? (E.obj.length + " objectif" + (E.obj.length > 1 ? "s" : "")) : "Jours sans par semaine, maximum"}</small></span><span>›</span></button>
+    </div>
+    ${E.home ? `<h2>Icône de la carte</h2><div class="pictos">${ESP_ICONS.map((p) => `<button class="${p === E.ic ? "on" : ""}" data-ei="${p}">${ico(p, 24)}</button>`).join("")}</div><p class="note">La carte s'appelle « Mon suivi » : rien n'indique de quoi il s'agit.</p>` : ""}
+    <p class="note">Pas de notification, pas de score. Tu peux tout désactiver quand tu veux.</p><div class="grow"></div>`);
+  $("#b-back").onclick = espaceHome;
+  $("#op-home").onclick = () => { E.home = !E.home; persist(); espaceOptions(); };
+  $("#op-q").onclick = () => { E.quant = !E.quant; persist(); espaceOptions(); };
+  $("#op-o").onclick = espaceObjectifs;
+  gate.querySelectorAll("[data-ei]").forEach((b) => (b.onclick = () => { E.ic = b.dataset.ei; persist(); espaceOptions(); }));
+}
+function espaceObjectifs() {
+  const E = espD(); E.obj = E.obj || [];
+  const nomS = (id) => (E.symboles.find((x) => x.id === id) || { nom: "?" }).nom;
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Mes objectifs</h1>
+    <p>Un repère pour toi, à ton rythme. Pas atteint ? Ce n'est pas un échec, juste une information.</p>
+    ${E.obj.length ? `<div class="card">${E.obj.map((o) => `<button class="setrow" data-ob="${o.id}"><span>${esc(nomS(o.sym))}<br><small>${o.sans ? o.sans + " jour" + (o.sans > 1 ? "s" : "") + " sans par semaine" : ""}${o.sans && o.max ? " · " : ""}${o.max ? "au plus " + o.max + " au total" : ""}</small></span><span>Modifier</span></button>`).join("")}</div>` : `<p class="vide">Aucun objectif pour l'instant.</p>`}
+    ${E.symboles.length ? "" : `<p class="note">Crée d'abord un symbole dans le suivi du jour.</p>`}
+    <div class="grow"></div>${E.symboles.length ? `<button class="btn" id="ob-new">Nouvel objectif</button>` : ""}`);
+  $("#b-back").onclick = espaceOptions;
+  if ($("#ob-new")) $("#ob-new").onclick = () => espaceObjForm(null);
+  gate.querySelectorAll("[data-ob]").forEach((b) => (b.onclick = () => espaceObjForm(b.dataset.ob)));
+}
+function espaceObjForm(id) {
+  const E = espD(), ex = id ? E.obj.find((o) => o.id === id) : null;
+  const O = ex ? { ...ex } : { id: newId(), sym: E.symboles[0].id, sans: 3, max: 0 };
+  const rend = () => {
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${ex ? "Modifier l'objectif" : "Nouvel objectif"}</h1>
+      <h2>Pour quel symbole ?</h2><div class="ptabs wrap">${E.symboles.map((x) => `<button class="${x.id === O.sym ? "on" : ""}" data-os="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>
+      <h2>Jours sans par semaine</h2><div class="ptabs wrap">${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<button class="${O.sans === n ? "on" : ""}" data-on="${n}">${n === 0 ? "Aucun" : n}</button>`).join("")}</div>
+      ${E.quant ? `<h2>Maximum par semaine (quantité)</h2><div class="ptabs wrap"><button data-om="-">−</button><button style="pointer-events:none">${O.max || "Aucun"}</button><button data-om="+">+</button></div>` : ""}
+      <p class="note">Tu peux le changer ou le retirer à tout moment.</p>
+      <div class="grow"></div><button class="btn" id="ob-ok">Enregistrer</button>${ex ? `<button class="link" id="ob-del" style="color:#C0563B">Retirer cet objectif</button>` : ""}`);
+    $("#b-back").onclick = espaceObjectifs;
+    gate.querySelectorAll("[data-os]").forEach((b) => (b.onclick = () => { O.sym = b.dataset.os; rend(); }));
+    gate.querySelectorAll("[data-on]").forEach((b) => (b.onclick = () => { O.sans = +b.dataset.on; rend(); }));
+    gate.querySelectorAll("[data-om]").forEach((b) => (b.onclick = () => { O.max = Math.max(0, O.max + (b.dataset.om === "+" ? 1 : -1)); rend(); }));
+    $("#ob-ok").onclick = () => { if (ex) Object.assign(ex, O); else E.obj.push(O); persist(); espaceObjectifs(); };
+    if ($("#ob-del")) $("#ob-del").onclick = () => { E.obj = E.obj.filter((o) => o.id !== id); persist(); espaceObjectifs(); };
+  };
+  rend();
+}
+function espaceProgres() {
+  const E = espD(), obj = E.obj || []; if (!obj.length) return "";
+  const auj = aujourdhui(), lun = (new Date().getDay() + 6) % 7, j0 = deplacer(auj, -lun), ecoules = lun + 1;
+  const js = Object.keys(E.jours).filter((j) => j >= j0 && j <= auj);
+  return `<h2>Objectifs de la semaine</h2><div class="card">${obj.filter((o) => E.symboles.some((x) => x.id === o.sym)).map((o) => {
+    const x = E.symboles.find((y) => y.id === o.sym), util = js.filter((j) => E.jours[j].includes(o.sym)).length, sans = ecoules - util;
+    const tot = js.reduce((a, j) => a + ((E.qte && E.qte[j] && E.qte[j][o.sym]) || 0), 0);
+    const lignes = [];
+    if (o.sans) lignes.push(`${sans} jour${sans > 1 ? "s" : ""} sans depuis lundi, visé : ${o.sans}. ${sans >= o.sans ? "C'est atteint." : lun < 6 ? "Il reste du temps." : "Pas cette fois, et ce n'est pas grave."}`);
+    if (o.max) lignes.push(`Quantité : ${tot} sur ${o.max} au plus. ${tot <= o.max ? "Tu es dans ton repère." : "Au-dessus du repère, sans jugement."}`);
+    return `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span><span class="lsub">${lignes.join("<br>")}</span></span></div>`;
+  }).join("")}</div>`;
 }
 function espaceSuivi(jour) {
   const E = espD(), cochés = E.jours[jour] || [];
   const [y, m, d] = jour.split("-").map(Number), lib = new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${lib.charAt(0).toUpperCase() + lib.slice(1)}</h1>
     <div class="datebar" style="justify-content:space-between"><button id="es-p" aria-label="Jour précédent">‹</button><span></span><button id="es-n" aria-label="Jour suivant" ${jour >= aujourdhui() ? "disabled" : ""}>›</button></div>
-    ${E.symboles.length ? `<p>Touche ce qui correspond à ce jour.</p><div class="ptabs wrap">${E.symboles.map((x) => `<button class="${cochés.includes(x.id) ? "on" : ""}" data-sy="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>` : `<p>Tu n'as pas encore de symbole. Crée les tiens, avec les mots que tu veux.</p>`}
+    ${E.symboles.length ? (E.quant && espK === "esp" ? `<p>Pour chaque symbole, le nombre de ce jour. Laisse à 0 si rien.</p><div class="card">${E.symboles.map((x) => { const n = (E.qte && E.qte[jour] && E.qte[jour][x.id]) || 0; return `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><span style="display:flex;gap:10px;align-items:center"><button class="link" data-qm="${x.id}" aria-label="Moins">−</button><b>${n}</b><button class="link" data-qp="${x.id}" aria-label="Plus">+</button></span></div>`; }).join("")}</div>` : `<p>Touche ce qui correspond à ce jour.</p><div class="ptabs wrap">${E.symboles.map((x) => `<button class="${cochés.includes(x.id) ? "on" : ""}" data-sy="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>`) : `<p>Tu n'as pas encore de symbole. Crée les tiens, avec les mots que tu veux.</p>`}
     <button class="link" id="es-add" style="text-align:left;padding:12px 0 0">${ico("plus", 16)} Ajouter un symbole</button>
     ${E.symboles.length ? `<button class="link" id="es-gerer" style="text-align:left;padding:6px 0 0">Gérer mes symboles</button>` : ""}<div class="grow"></div>`);
   $("#b-back").onclick = espaceHome;
   $("#es-p").onclick = () => espaceSuivi(deplacer(jour, -1)); $("#es-n").onclick = () => espaceSuivi(deplacer(jour, 1));
   gate.querySelectorAll("[data-sy]").forEach((b) => (b.onclick = () => { const l = (E.jours[jour] = E.jours[jour] || []), i = l.indexOf(b.dataset.sy); i < 0 ? l.push(b.dataset.sy) : l.splice(i, 1); if (!l.length) delete E.jours[jour]; persist(); espaceSuivi(jour); }));
+  const qset = (id, d) => { E.qte = E.qte || {}; const q = (E.qte[jour] = E.qte[jour] || {}); q[id] = Math.max(0, (q[id] || 0) + d); const l = (E.jours[jour] = E.jours[jour] || []), i = l.indexOf(id); if (q[id] > 0 && i < 0) l.push(id); if (q[id] === 0) { delete q[id]; if (i >= 0) l.splice(i, 1); } if (!l.length) delete E.jours[jour]; if (!Object.keys(q).length) delete E.qte[jour]; persist(); espaceSuivi(jour); };
+  gate.querySelectorAll("[data-qp]").forEach((b) => (b.onclick = () => qset(b.dataset.qp, 1)));
+  gate.querySelectorAll("[data-qm]").forEach((b) => (b.onclick = () => qset(b.dataset.qm, -1)));
   $("#es-add").onclick = () => espaceSymbole(null, () => espaceSuivi(jour));
   if ($("#es-gerer")) $("#es-gerer").onclick = () => espaceGerer(() => espaceSuivi(jour));
 }
@@ -519,7 +584,7 @@ function espaceVue(mode, dec) {
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Vue d'ensemble</h1>
     <div class="seg"><button class="${sem ? "on" : ""}" data-m="semaine">Semaine</button><button class="${sem ? "" : "on"}" data-m="mois">Mois</button></div>
     <div class="datebar" style="justify-content:space-between"><button id="v-p">‹</button><b>${titre}</b><button id="v-n" ${dec >= 0 ? "disabled" : ""}>›</button></div>
-    ${E.symboles.length ? `<div class="card">${E.symboles.map((x) => `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><b>${nb(x.id)}</b></div>`).join("")}</div><p class="note">Un simple compte de jours, pour garder une trace. Pas de comparaison, pas de note.</p>` : `<p class="vide">Aucun symbole pour l'instant.</p>`}<div class="grow"></div>`);
+    ${E.symboles.length ? `<div class="card">${E.symboles.map((x) => `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><b>${nb(x.id)} j${E.quant && espK === "esp" ? " · " + js.reduce((a, j) => a + ((E.qte && E.qte[j] && E.qte[j][x.id]) || 0), 0) + " au total" : ""}</b></div>`).join("")}</div>${espK === "esp" ? espaceProgres() : ""}<p class="note">Un simple compte de jours, pour garder une trace. Pas de comparaison, pas de note.</p>` : `<p class="vide">Aucun symbole pour l'instant.</p>`}<div class="grow"></div>`);
   $("#b-back").onclick = espaceHome;
   gate.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => espaceVue(b.dataset.m, 0)));
   $("#v-p").onclick = () => espaceVue(mode, dec - 1); $("#v-n").onclick = () => espaceVue(mode, dec + 1);
@@ -1019,6 +1084,7 @@ function jour() {
   <div class="hero"><div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date"><button class="calbtn" data-a="cal" aria-label="Ouvrir le calendrier">${ico("cal", 18)}<span>${date.charAt(0).toUpperCase() + date.slice(1)}</span></button></p><button data-nav="1" aria-label="Jour suivant">›</button></div>
   <div class="hrow"><h1>${auj ? bonjour() : futur ? (jourVu === demain ? "Demain" : "À prévoir") : "Ce jour-là"}</h1>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div></div>
   ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
+  ${auj && espOn("esp") && D.esp.home ? `<button class="demain" data-a="vopen:esp"><span class="ico">${ico(D.esp.ic || "leaf", 22)}</span><span class="tx"><b>Mon suivi</b><small>Prendre un moment pour noter</small></span></button>` : ""}
   ${auj ? `<button class="demain" data-a="attente"><span class="ico">${ico("clock", 22)}</span><span class="tx"><b>En attente</b><small>${attList().length ? attList().length + " chose" + (attList().length > 1 ? "s" : "") + " en réserve" : "Ce que tu gardes pour plus tard"}</small></span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer quand tu veux.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
