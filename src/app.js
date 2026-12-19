@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2005-ea7c127b";
+const VERSION = "20261219-2008-d4c12bcf";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -13,16 +13,17 @@ const PHASES = { aube: "#C9D3F0", jour: "#7FBDEB", couchant: "#6B67A6", nuit: "#
 const phaseActuelle = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 5 && h < 8.5 ? "aube" : h >= 8.5 && h < 17.5 ? "jour" : h >= 17.5 && h < 20.5 ? "couchant" : "nuit"; };
 const SCENES = {
   aube: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D3F0"/><stop offset=".55" stop-color="#F6C6BF"/><stop offset="1" stop-color="#FBE0B4"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="110" cy="215" r="46" fill="#F4A259" opacity=".95"/><circle cx="110" cy="215" r="80" fill="#F4A259" opacity=".18"/><path d="M0 240q80-40 170-18t230-12v90H0z" fill="#B7A6C9" opacity=".75"/><path d="M0 262q110-34 210-8t190-6v60H0z" fill="#8F86B3" opacity=".8"/>',
-  jour: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FBDEB"/><stop offset=".7" stop-color="#A9D3F0"/><stop offset="1" stop-color="#CBE6F7"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="305" cy="78" r="30" fill="#F7C04A"/><circle cx="305" cy="78" r="62" fill="#F7C04A" opacity=".12"/><g fill="#fff" opacity=".9"><ellipse cx="90" cy="95" rx="42" ry="13"/><ellipse cx="120" cy="84" rx="26" ry="12"/><ellipse cx="230" cy="150" rx="34" ry="10"/></g><path d="M0 258q100-36 200-12t200-10v64H0z" fill="#9CC5DE" opacity=".6"/><path d="M0 276q120-30 230-6t170-4v40H0z" fill="#7FA8C6" opacity=".7"/>',
+  jour: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FBDEB"/><stop offset=".7" stop-color="#A9D3F0"/><stop offset="1" stop-color="#CBE6F7"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="305" cy="78" r="30" fill="#F7C04A"/><circle cx="305" cy="78" r="62" fill="#F7C04A" opacity=".12"/><g fill="#fff" opacity=".9"><ellipse cx="90" cy="95" rx="42" ry="13"/><ellipse cx="120" cy="84" rx="26" ry="12"/><ellipse cx="230" cy="150" rx="34" ry="10"/></g><path d="M0 160q100-26 200-8t200-6v40H0z" fill="#9CC5DE" opacity=".75"/><path d="M0 174q120-20 230-4t170-4v30H0z" fill="#7FA8C6" opacity=".85"/>',
   couchant: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B67A6"/><stop offset=".5" stop-color="#E58A7A"/><stop offset="1" stop-color="#F9C27A"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="300" cy="212" r="50" fill="#F08A2E"/><circle cx="300" cy="212" r="92" fill="#F9B15B" opacity=".25"/><path d="M0 238q90-34 180-14t220-14v90H0z" fill="#8A5E86" opacity=".8"/><path d="M0 262q120-30 220-6t180-6v60H0z" fill="#5E4A7A" opacity=".9"/>',
-  nuit: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C1320"/><stop offset=".7" stop-color="#1B2A46"/><stop offset="1" stop-color="#18202C"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><g fill="#EEE9DD"><circle cx="40" cy="50" r="1.4"/><circle cx="95" cy="110" r="1"/><circle cx="150" cy="40" r="1.6"/><circle cx="210" cy="95" r="1"/><circle cx="260" cy="38" r="1.3"/><circle cx="360" cy="140" r="1.1"/><circle cx="330" cy="30" r="1"/><circle cx="60" cy="170" r="1"/><circle cx="190" cy="160" r="1.2"/></g><path d="M312 62a29 29 0 1 0 12 46 23 23 0 0 1-12-46z" fill="#F2E3B0"/><path d="M0 262q110-34 210-8t190-6v60H0z" fill="#232F46"/>'
+  nuit: '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C1320"/><stop offset=".7" stop-color="#1B2A46"/><stop offset="1" stop-color="#18202C"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><g fill="#EEE9DD"><circle cx="40" cy="50" r="1.4"/><circle cx="95" cy="110" r="1"/><circle cx="150" cy="40" r="1.6"/><circle cx="210" cy="95" r="1"/><circle cx="260" cy="38" r="1.3"/><circle cx="360" cy="140" r="1.1"/><circle cx="330" cy="30" r="1"/><circle cx="60" cy="170" r="1"/><circle cx="190" cy="160" r="1.2"/></g><path d="M312 62a29 29 0 1 0 12 46 23 23 0 0 1-12-46z" fill="#F2E3B0"/><path d="M0 164q110-24 210-6t190-4v40H0z" fill="#232F46"/><path d="M0 176q120-16 230-4t170-4v30H0z" fill="#1B2638"/>'
 };
+const VB = { aube: "0 110 400 160", jour: "0 20 400 160", couchant: "0 110 400 160", nuit: "0 20 400 160" };
 function appliquerCycle() {
   let sc = document.getElementById("scene");
   if (document.body.dataset.theme !== "cycle") { if (sc) sc.remove(); delete document.body.dataset.phase; return; }
   const ph = phaseActuelle(); document.body.dataset.phase = ph;
-  if (!sc) { sc = document.createElement("div"); sc.id = "scene"; sc.setAttribute("aria-hidden", "true"); document.body.prepend(sc); }
-  if (sc.dataset.ph !== ph) { sc.dataset.ph = ph; sc.innerHTML = `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMin slice">${SCENES[ph]}</svg>`; }
+  if (!sc) { sc = document.createElement("div"); sc.id = "scene"; sc.setAttribute("aria-hidden", "true"); const bd = document.getElementById("bandeau"); bd ? bd.after(sc) : document.body.prepend(sc); }
+  if (sc.dataset.ph !== ph) { sc.dataset.ph = ph; sc.innerHTML = `<svg viewBox="${VB[ph]}" preserveAspectRatio="xMidYMid slice">${SCENES[ph]}</svg>`; }
   $("#meta-theme").content = PHASES[ph];
 }
 function setTheme(id) {

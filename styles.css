@@ -240,3 +240,8 @@ img,audio,svg{max-width:100%}
 [data-theme="cycle"][data-phase="jour"] #bandeau{background:#7FBDEB;color:#17324B}
 [data-theme="cycle"][data-phase="couchant"] #bandeau{background:#6B67A6;color:#fff}
 [data-theme="cycle"][data-phase="nuit"] #bandeau{background:#0C1320;color:#EEE9DD}
+
+/* Paysage : un bandeau illustré AU-DESSUS du contenu, rien ne passe derrière le texte */
+#scene{position:relative;top:auto;left:auto;right:auto;height:140px;border-radius:0;overflow:hidden;z-index:1;margin:0}
+#scene svg{width:100%;height:100%;display:block}
+[data-theme="cycle"] #app{padding-top:18px}
