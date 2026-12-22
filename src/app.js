@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261219-2228-6bb869ea";
+const VERSION = "20261222-1809-627e4e8d";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -722,17 +722,58 @@ function attenteItem(id) {
   };
   rend();
 }
+/* ---------- Dictée : une ou plusieurs actions d'un coup ---------- */
+function decouper(txt) {
+  let t = " " + txt.replace(/\s+/g, " ").trim() + " ";
+  t = t.replace(/\s+(?:et puis|et ensuite|et aussi|puis|ensuite|après|apres)\s+/gi, "|").replace(/[.;!?\n]+/g, "|").replace(/\s*,\s*/g, "|");
+  t = t.replace(/\s+et\s+(?=(?:[a-zéèêàâîôûç]{3,}(?:er|ir|re)|ne pas|ne)\b)/gi, "|");
+  return t.split("|").map((x) => x.trim().replace(/^(?:et|puis|ensuite|aussi)\s+/i, "")).filter((x) => x.length > 1).map((x) => x.charAt(0).toUpperCase() + x.slice(1));
+}
+function dicteeApercu(parts, retour) {
+  const lib = (jourVu === aujourdhui()) ? "à ma journée" : "à ce jour";
+  const rend = () => {
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${parts.length} action${parts.length > 1 ? "s" : ""}</h1>
+      <p>J'ai séparé ce que tu as dit. Corrige un texte, retire une ligne si besoin.</p>
+      <div class="dctlist">${parts.map((p, i) => `<div class="dctl"><div class="dctc"><input class="field" data-pt="${i}" value="${esc(p)}" autocomplete="off"><small>${esc((catDe(classer(p)) || { nom: "" }).nom)}</small></div><button class="link" data-px="${i}" aria-label="Retirer">${ico("x", 18)}</button></div>`).join("")}</div>
+      <div class="grow" style="min-height:20px"></div><button class="btn" id="dp-ok" ${parts.length ? "" : "disabled"}>Ajouter ${lib}</button>`);
+    $("#b-back").onclick = retour;
+    gate.querySelectorAll("[data-pt]").forEach((i) => (i.onchange = () => { parts[+i.dataset.pt] = i.value.trim(); rend(); }));
+    gate.querySelectorAll("[data-px]").forEach((b) => (b.onclick = () => { gate.querySelectorAll("[data-pt]").forEach((i) => (parts[+i.dataset.pt] = i.value.trim())); parts.splice(+b.dataset.px, 1); if (!parts.length) return retour(); rend(); }));
+    $("#dp-ok").onclick = () => {
+      gate.querySelectorAll("[data-pt]").forEach((i) => (parts[+i.dataset.pt] = i.value.trim()));
+      parts.filter(Boolean).forEach((t) => D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: classer(t), tags: [] }));
+      persist(); back();
+    };
+  };
+  rend();
+}
+function micDictee(champ, bouton) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { bouton.hidden = true; return; }
+  let rec = null;
+  bouton.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = false; rec.continuous = true;
+    rec.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript + " "; champ.value = ((champ.dataset.base || "") + " " + t).trim(); };
+    rec.onend = () => { rec = null; bouton.classList.remove("on"); };
+    rec.onerror = (e) => { rec = null; bouton.classList.remove("on"); if (e.error === "not-allowed" || e.error === "service-not-allowed") champ.placeholder = "Micro refusé : utilise celui du clavier"; };
+    champ.dataset.base = champ.value; bouton.classList.add("on");
+    try { rec.start(); } catch { rec = null; bouton.classList.remove("on"); }
+  };
+}
 function ajoutScreen() {
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
     <p>Choisis un pilier pour retrouver tes habitudes, ou écris directement ce que tu veux faire.</p>${chips()}
     <button class="link" id="aj-new" style="text-align:left;padding:10px 0 0">${ico("plus", 16)} Créer un pilier</button>
     <h2>Ou écris autre chose</h2>
-    <form class="add" id="f-aj" style="margin-top:8px"><input id="in-aj" placeholder="Écrire une action…" autocomplete="off"><button aria-label="Continuer">${ico("go", 22, 2)}</button></form>`);
+    <form class="add" id="f-aj" style="margin-top:8px"><input id="in-aj" placeholder="Écrire ou dicter une action…" autocomplete="off"><button type="button" id="mic-aj" aria-label="Dicter">${ico("mic", 22)}</button><button aria-label="Continuer">${ico("go", 22, 2)}</button></form>
+    <p class="note">Tu peux en dire plusieurs d'un coup, par exemple « appeler le médecin, acheter du pain et ranger le salon » : je les sépare. Astuce : le micro de ton clavier marche aussi.</p>`);
   $("#b-back").onclick = back;
   $("#aj-new").onclick = () => pilierForm(null, () => ajoutScreen());
   gate.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => ideesScreen(b.dataset.cat)));
   gate.querySelectorAll("[data-att]").forEach((b) => (b.onclick = attenteScreen));
-  $("#f-aj").onsubmit = (e) => { e.preventDefault(); const v = $("#in-aj").value.trim(); if (v) saisie(v, false); };
+  $("#f-aj").onsubmit = (e) => { e.preventDefault(); const v = $("#in-aj").value.trim(); if (!v) return; const p = decouper(v); if (p.length > 1) dicteeApercu(p, ajoutScreen); else saisie(v, false); };
+  micDictee($("#in-aj"), $("#mic-aj"));
 }
 function saisie(texte, retour, catInit) {
   let tg = [], cat = catInit || classer(texte), rec = !!(D.idees && (D.idees[cat] || []).includes(texte));
