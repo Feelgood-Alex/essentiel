@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261222-1810-27ac0be9";
+const VERSION = "20261222-1812-6c0a4351";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -817,33 +817,8 @@ function ajoutScreen(init) {
   rend();
 }
 function saisie(texte, retour, catInit) {
-  let tg = [], cat = catInit || classer(texte), rec = !!(D.idees && (D.idees[cat] || []).includes(texte));
-  const rend = () => {
-    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button>
-      <h1>${esc(texte)}</h1>
-      <h2>Dans quel pilier ?</h2>
-      <div class="ptabs wrap">${CATS.map((x) => `<button class="${x.id === cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}<button data-pnew="1">${ico("plus", 16)} Nouveau</button></div>
-      <p class="note">Choisi pour toi. Change-le si ça ne convient pas.</p>
-      <h2>Cette action…</h2>
-      <div class="ptabs wrap"><button class="${!rec ? "on" : ""}" data-r="0">Une seule fois</button><button class="${rec ? "on" : ""}" data-r="1">Revient souvent</button></div>
-      <p class="note">${rec ? "Elle sera reproposée dans ce pilier." : "Elle ne sera pas reproposée."}</p>
-      <h2>Étiquettes</h2>${pickerTags(tg)}
-      <div class="grow"></div><button class="btn" id="s-ok">Ajouter à ma journée</button>`);
-    bindTags(tg, rend, () => etiquetteForm(null, (nid) => { if (nid) tg.push(nid); rend(); }));
-    $("#b-back").onclick = back;
-    gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { cat = b.dataset.pc; rend(); }));
-    gate.querySelector("[data-pnew]").onclick = () => pilierForm(null, (nid) => { if (nid) cat = nid; rend(); });
-    gate.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { rec = b.dataset.r === "1"; rend(); }));
-    $("#s-ok").onclick = () => {
-      D.items.push({ id: newId(), text: texte, done: false, jour: jourVu, cat, tags: tg });
-      D.appris = D.appris || {}; D.appris[texte.toLowerCase().trim()] = cat;
-      D.idees = D.idees || {};
-      for (const k of Object.keys(D.idees)) D.idees[k] = D.idees[k].filter((t) => t !== texte);
-      if (rec) (D.idees[cat] = D.idees[cat] || []).push(texte);
-      persist(); back(); if (retour) ideesScreen(cat);
-    };
-  };
-  rend();
+  // Une seule page pour tout : on renvoie vers l'écran d'ajout unifié, texte déjà rempli.
+  ajoutScreen({ texte, cat: catInit || null, manuel: !!catInit, rec: false, tg: [], att: false });
 }
 function ideesScreen(catId) {
   const c = catDe(catId); D.idees = D.idees || {}; D.masquees = D.masquees || {};
