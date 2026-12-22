@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261222-1809-627e4e8d";
+const VERSION = "20261222-1810-27ac0be9";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -729,8 +729,8 @@ function decouper(txt) {
   t = t.replace(/\s+et\s+(?=(?:[a-zéèêàâîôûç]{3,}(?:er|ir|re)|ne pas|ne)\b)/gi, "|");
   return t.split("|").map((x) => x.trim().replace(/^(?:et|puis|ensuite|aussi)\s+/i, "")).filter((x) => x.length > 1).map((x) => x.charAt(0).toUpperCase() + x.slice(1));
 }
-function dicteeApercu(parts, retour) {
-  const lib = (jourVu === aujourdhui()) ? "à ma journée" : "à ce jour";
+function dicteeApercu(parts, retour, opts = {}) {
+  const lib = opts.att ? "en attente" : (jourVu === aujourdhui()) ? "à ma journée" : "à ce jour";
   const rend = () => {
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${parts.length} action${parts.length > 1 ? "s" : ""}</h1>
       <p>J'ai séparé ce que tu as dit. Corrige un texte, retire une ligne si besoin.</p>
@@ -741,7 +741,7 @@ function dicteeApercu(parts, retour) {
     gate.querySelectorAll("[data-px]").forEach((b) => (b.onclick = () => { gate.querySelectorAll("[data-pt]").forEach((i) => (parts[+i.dataset.pt] = i.value.trim())); parts.splice(+b.dataset.px, 1); if (!parts.length) return retour(); rend(); }));
     $("#dp-ok").onclick = () => {
       gate.querySelectorAll("[data-pt]").forEach((i) => (parts[+i.dataset.pt] = i.value.trim()));
-      parts.filter(Boolean).forEach((t) => D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: classer(t), tags: [] }));
+      parts.filter(Boolean).forEach((t) => opts.att ? attList().push({ id: newId(), text: t, cat: classer(t), tags: [...(opts.tags || [])], t: Date.now() }) : D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: classer(t), tags: [...(opts.tags || [])] }));
       persist(); back();
     };
   };
@@ -761,19 +761,60 @@ function micDictee(champ, bouton) {
     try { rec.start(); } catch { rec = null; bouton.classList.remove("on"); }
   };
 }
-function ajoutScreen() {
-  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
-    <p>Choisis un pilier pour retrouver tes habitudes, ou écris directement ce que tu veux faire.</p>${chips()}
-    <button class="link" id="aj-new" style="text-align:left;padding:10px 0 0">${ico("plus", 16)} Créer un pilier</button>
-    <h2>Ou écris autre chose</h2>
-    <form class="add" id="f-aj" style="margin-top:8px"><input id="in-aj" placeholder="Écrire ou dicter une action…" autocomplete="off"><button type="button" id="mic-aj" aria-label="Dicter">${ico("mic", 22)}</button><button aria-label="Continuer">${ico("go", 22, 2)}</button></form>
-    <p class="note">Tu peux en dire plusieurs d'un coup, par exemple « appeler le médecin, acheter du pain et ranger le salon » : je les sépare. Astuce : le micro de ton clavier marche aussi.</p>`);
-  $("#b-back").onclick = back;
-  $("#aj-new").onclick = () => pilierForm(null, () => ajoutScreen());
-  gate.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => ideesScreen(b.dataset.cat)));
-  gate.querySelectorAll("[data-att]").forEach((b) => (b.onclick = attenteScreen));
-  $("#f-aj").onsubmit = (e) => { e.preventDefault(); const v = $("#in-aj").value.trim(); if (!v) return; const p = decouper(v); if (p.length > 1) dicteeApercu(p, ajoutScreen); else saisie(v, false); };
-  micDictee($("#in-aj"), $("#mic-aj"));
+function ajoutScreen(init) {
+  const E = init || { texte: "", cat: null, manuel: false, rec: false, tg: [], att: false };
+  const auj = jourVu === aujourdhui();
+  const rend = () => {
+    if ($("#in-aj")) E.texte = $("#in-aj").value;
+    const cat = E.cat || (E.texte.trim() ? classer(E.texte) : CATS[0].id), parts = decouper(E.texte.trim()), n = Math.max(1, parts.length);
+    show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Ajouter une action</h1>
+      <form class="add" id="f-aj" style="margin-top:4px"><input id="in-aj" placeholder="Écrire ou dicter une action…" autocomplete="off" value="${esc(E.texte)}"><button type="button" id="mic-aj" aria-label="Dicter">${ico("mic", 22)}</button></form>
+      <p class="note" style="margin:6px 2px 0">Tu peux en dire plusieurs d'un coup : « appeler le médecin, acheter du pain et ranger le salon ».</p>
+      <h2>Pilier <span class="aut" id="aj-aut" ${E.manuel ? "hidden" : ""}>· choisi pour toi</span></h2>
+      <div class="ptabs wrap" id="aj-pil">${CATS.map((x) => `<button class="${x.id === cat ? "on" : ""}" data-pc="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}<button data-pnew="1">${ico("plus", 16)} Nouveau</button></div>
+      <button class="link" id="aj-hab" style="text-align:left;padding:4px 0 0">Mes habitudes de ce pilier</button>
+      <h2>Quand ?</h2>
+      <div class="ptabs wrap"><button class="${!E.att ? "on" : ""}" data-w="0">${auj ? "Aujourd'hui" : "Ce jour-là"}</button><button class="${E.att ? "on" : ""}" data-w="1">${ico("clock", 16)} En attente</button></div>
+      <div id="aj-opts" ${n > 1 ? "hidden" : ""}>
+        <h2>Cette action…</h2>
+        <div class="ptabs wrap"><button class="${!E.rec ? "on" : ""}" data-r="0">Une seule fois</button><button class="${E.rec ? "on" : ""}" data-r="1">Revient souvent</button></div>
+      </div>
+      <h2>Étiquettes</h2>${pickerTags(E.tg)}
+      <div class="grow" style="min-height:16px"></div><button class="btn" id="aj-ok" ${E.texte.trim() ? "" : "disabled"}>${E.att ? "Mettre en attente" : "Ajouter"}${n > 1 ? " " + n + " actions" : ""}</button>
+      <button class="link" id="aj-liste">Ouvrir ma liste « En attente » (${attList().length})</button>`);
+    const maj = () => {
+      E.texte = $("#in-aj").value; const t = E.texte.trim(), p = decouper(t);
+      if (!E.manuel && t) E.cat = classer(t);
+      const c = E.cat || CATS[0].id;
+      gate.querySelectorAll("[data-pc]").forEach((b) => b.classList.toggle("on", b.dataset.pc === c));
+      $("#aj-opts").hidden = p.length > 1; $("#aj-ok").disabled = !t;
+      $("#aj-ok").textContent = (E.att ? "Mettre en attente" : "Ajouter") + (p.length > 1 ? " " + p.length + " actions" : "");
+    };
+    $("#in-aj").addEventListener("input", maj);
+    $("#b-back").onclick = back;
+    $("#aj-liste").onclick = attenteScreen;
+    $("#aj-hab").onclick = () => ideesScreen(E.cat || cat);
+    $("#f-aj").onsubmit = (e) => { e.preventDefault(); $("#aj-ok").click(); };
+    gate.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { E.cat = b.dataset.pc; E.manuel = true; rend(); }));
+    gate.querySelector("[data-pnew]").onclick = () => { E.texte = $("#in-aj").value; pilierForm(null, (nid) => { if (nid) { E.cat = nid; E.manuel = true; } ajoutScreen(E); }); };
+    gate.querySelectorAll("[data-w]").forEach((b) => (b.onclick = () => { E.att = b.dataset.w === "1"; rend(); }));
+    gate.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { E.rec = b.dataset.r === "1"; rend(); }));
+    bindTags(E.tg, rend, () => etiquetteForm(null, (nid) => { if (nid) E.tg.push(nid); ajoutScreen(E); }));
+    micDictee($("#in-aj"), $("#mic-aj"));
+    $("#aj-ok").onclick = () => {
+      const t = $("#in-aj").value.trim(); if (!t) return; const p = decouper(t);
+      if (p.length > 1) { dicteeApercu(p, () => ajoutScreen(E), { tags: E.tg, att: E.att }); return; }
+      const c = E.manuel ? E.cat : (E.cat || classer(t));
+      if (E.att) attList().push({ id: newId(), text: t, cat: c, tags: [...E.tg], t: Date.now() });
+      else D.items.push({ id: newId(), text: t, done: false, jour: jourVu, cat: c, tags: [...E.tg] });
+      D.appris = D.appris || {}; D.appris[t.toLowerCase()] = c;
+      D.idees = D.idees || {};
+      for (const k of Object.keys(D.idees)) D.idees[k] = D.idees[k].filter((x) => x !== t);
+      if (E.rec) (D.idees[c] = D.idees[c] || []).push(t);
+      persist(); back();
+    };
+  };
+  rend();
 }
 function saisie(texte, retour, catInit) {
   let tg = [], cat = catInit || classer(texte), rec = !!(D.idees && (D.idees[cat] || []).includes(texte));
