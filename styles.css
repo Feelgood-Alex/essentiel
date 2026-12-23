@@ -348,3 +348,10 @@ a.setrow{text-decoration:none;color:inherit}a.setrow small{text-decoration:none;
 .dctlist{display:flex;flex-direction:column;gap:10px}.dctl{display:flex;align-items:center;gap:8px;background:var(--card,#fff);border-radius:var(--radius);padding:10px 12px}.dctc{flex:1;min-width:0}.dctc .field{margin:0 0 4px;width:100%}.dctc small{color:var(--muted);padding-left:4px}
 .dctl .link{width:auto;flex:none;padding:8px}
 .aut{font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)}#aj-ok:disabled{opacity:.45}
+.momplus{width:100%;margin-top:8px;padding:13px;display:flex;gap:8px;align-items:center;justify-content:center}
+.filebtn{display:flex;gap:8px;align-items:center;justify-content:center;padding:13px;margin-top:8px;cursor:pointer}
+.dose{display:flex;align-items:center;gap:10px;padding:8px 0}.dose .dn{flex:1;display:flex;gap:10px;align-items:center;min-width:0}
+.dose button{font:inherit;width:40px;height:40px;flex:none;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:1.3rem;cursor:pointer}.dose button.plus{background:var(--accent);color:var(--on-accent)}.dose b{min-width:1.4em;text-align:center}
+.sobre{text-align:center;margin:18px 0 12px}.sobre b{display:block;font-size:3.2rem;line-height:1;color:var(--accent)}.sobre span{color:var(--muted)}
+.bstats.deux{grid-template-columns:1fr 1fr}
+.conso p{margin:0 0 8px;color:var(--muted)}.cbars{display:flex;align-items:flex-end}.cbars span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100px}.cbars i{display:block;width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:var(--accent)}.cbars i.zero{background:var(--soft)}.cbars em{font-style:normal;font-size:.75rem}.cbars u{text-decoration:none;font-size:.7rem;color:var(--muted);height:1.3em;white-space:nowrap}

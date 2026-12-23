@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261222-1812-6c0a4351";
+const VERSION = "20261223-0938-8d05168b";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -495,14 +495,13 @@ function espaceOptions() {
   const E = espD();
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Options</h1>
     <div class="card">
-      <button class="setrow" id="op-home"><span>Afficher sur la page principale<br><small>Une carte discrète sur Mon jour, avec une icône neutre</small></span><span>${E.home ? "Oui" : "Non"}</span></button>
+      <button class="setrow" id="op-home"><span>Afficher sur la page principale<br><small>Sur Mon jour, sous les moments : un + à chaque prise</small></span><span>${E.home ? "Oui" : "Non"}</span></button>
       <button class="setrow" id="op-q"><span>Suivre des quantités<br><small>Un compteur + / − en plus de « oui »</small></span><span>${E.quant ? "Oui" : "Non"}</span></button>
       <button class="setrow" id="op-o"><span>Se fixer un objectif<br><small>${(E.obj || []).length ? (E.obj.length + " objectif" + (E.obj.length > 1 ? "s" : "")) : "Jours sans par semaine, maximum"}</small></span><span>›</span></button>
     </div>
-    ${E.home ? `<h2>Icône de la carte</h2><div class="pictos">${ESP_ICONS.map((p) => `<button class="${p === E.ic ? "on" : ""}" data-ei="${p}">${ico(p, 24)}</button>`).join("")}</div><p class="note">La carte s'appelle « Mon suivi » : rien n'indique de quoi il s'agit.</p>` : ""}
     <p class="note">Pas de notification, pas de score. Tu peux tout désactiver quand tu veux.</p><div class="grow"></div>`);
   $("#b-back").onclick = espaceHome;
-  $("#op-home").onclick = () => { E.home = !E.home; persist(); espaceOptions(); };
+  $("#op-home").onclick = () => { E.home = !E.home; if (E.home) E.quant = true; persist(); espaceOptions(); };
   $("#op-q").onclick = () => { E.quant = !E.quant; persist(); espaceOptions(); };
   $("#op-o").onclick = espaceObjectifs;
   gate.querySelectorAll("[data-ei]").forEach((b) => (b.onclick = () => { E.ic = b.dataset.ei; persist(); espaceOptions(); }));
@@ -544,7 +543,7 @@ function espaceProgres() {
   const js = Object.keys(E.jours).filter((j) => j >= j0 && j <= auj);
   return `<h2>Objectifs de la semaine</h2><div class="card">${obj.filter((o) => E.symboles.some((x) => x.id === o.sym)).map((o) => {
     const x = E.symboles.find((y) => y.id === o.sym), util = js.filter((j) => E.jours[j].includes(o.sym)).length, sans = ecoules - util;
-    const tot = js.reduce((a, j) => a + ((E.qte && E.qte[j] && E.qte[j][o.sym]) || 0), 0);
+    const tot = js.reduce((a, j) => a + doseDe(E, j, o.sym), 0);
     const lignes = [];
     if (o.sans) lignes.push(`${sans} jour${sans > 1 ? "s" : ""} sans depuis lundi, visé : ${o.sans}. ${sans >= o.sans ? "C'est atteint." : lun < 6 ? "Il reste du temps." : "Pas cette fois, et ce n'est pas grave."}`);
     if (o.max) lignes.push(`Quantité : ${tot} sur ${o.max} au plus. ${tot <= o.max ? "Tu es dans ton repère." : "Au-dessus du repère, sans jugement."}`);
@@ -569,14 +568,14 @@ function espaceSuivi(jour) {
   const [y, m, d] = jour.split("-").map(Number), lib = new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${lib.charAt(0).toUpperCase() + lib.slice(1)}</h1>
     <div class="datebar" style="justify-content:space-between"><button id="es-p" aria-label="Jour précédent">‹</button><span></span><button id="es-n" aria-label="Jour suivant" ${jour >= aujourdhui() ? "disabled" : ""}>›</button></div>
-    ${E.symboles.length ? (E.quant && espK === "esp" ? `<p>Pour chaque symbole, le nombre de ce jour. Laisse à 0 si rien.</p><div class="card">${E.symboles.map((x) => { const n = (E.qte && E.qte[jour] && E.qte[jour][x.id]) || 0; return `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><span style="display:flex;gap:10px;align-items:center"><button class="link" data-qm="${x.id}" aria-label="Moins">−</button><b>${n}</b><button class="link" data-qp="${x.id}" aria-label="Plus">+</button></span></div>`; }).join("")}</div>` : `<p>Touche ce qui correspond à ce jour.</p><div class="ptabs wrap">${E.symboles.map((x) => `<button class="${cochés.includes(x.id) ? "on" : ""}" data-sy="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>`) : `<p>Tu n'as pas encore de symbole. Pars des suggestions, ou crée les tiens avec les mots que tu veux.</p>`}
+    ${E.symboles.length ? (E.quant && espK === "esp" ? `<p>Pour chaque symbole, le nombre de ce jour. Laisse à 0 si rien.</p><div class="card">${E.symboles.map((x) => { const n = doseDe(E, jour, x.id); return `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><span style="display:flex;gap:10px;align-items:center"><button class="link" data-qm="${x.id}" aria-label="Moins">−</button><b>${n}</b><button class="link" data-qp="${x.id}" aria-label="Plus">+</button></span></div>`; }).join("")}</div>` : `<p>Touche ce qui correspond à ce jour.</p><div class="ptabs wrap">${E.symboles.map((x) => `<button class="${cochés.includes(x.id) ? "on" : ""}" data-sy="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>`) : `<p>Tu n'as pas encore de symbole. Pars des suggestions, ou crée les tiens avec les mots que tu veux.</p>`}
     <button class="link" id="es-sug" style="text-align:left;padding:12px 0 0">${ico("plus", 16)} Voir les suggestions</button>
     <button class="link" id="es-add" style="text-align:left;padding:6px 0 0">${ico("plus", 16)} Créer un symbole à moi</button>
     ${E.symboles.length ? `<button class="link" id="es-gerer" style="text-align:left;padding:6px 0 0">Gérer mes symboles</button>` : ""}<div class="grow"></div>`);
   $("#b-back").onclick = espaceHome;
   $("#es-p").onclick = () => espaceSuivi(deplacer(jour, -1)); $("#es-n").onclick = () => espaceSuivi(deplacer(jour, 1));
-  gate.querySelectorAll("[data-sy]").forEach((b) => (b.onclick = () => { const l = (E.jours[jour] = E.jours[jour] || []), i = l.indexOf(b.dataset.sy); i < 0 ? l.push(b.dataset.sy) : l.splice(i, 1); if (!l.length) delete E.jours[jour]; persist(); espaceSuivi(jour); }));
-  const qset = (id, d) => { E.qte = E.qte || {}; const q = (E.qte[jour] = E.qte[jour] || {}); q[id] = Math.max(0, (q[id] || 0) + d); const l = (E.jours[jour] = E.jours[jour] || []), i = l.indexOf(id); if (q[id] > 0 && i < 0) l.push(id); if (q[id] === 0) { delete q[id]; if (i >= 0) l.splice(i, 1); } if (!l.length) delete E.jours[jour]; if (!Object.keys(q).length) delete E.qte[jour]; persist(); espaceSuivi(jour); };
+  gate.querySelectorAll("[data-sy]").forEach((b) => (b.onclick = () => { const l = (E.jours[jour] = E.jours[jour] || []), i = l.indexOf(b.dataset.sy); i < 0 ? l.push(b.dataset.sy) : l.splice(i, 1); if (E.qte && E.qte[jour]) delete E.qte[jour][b.dataset.sy]; if (!l.length) delete E.jours[jour]; persist(); espaceSuivi(jour); }));
+  const qset = (id, d) => { fixerDose(E, jour, id, doseDe(E, jour, id) + d); espaceSuivi(jour); };
   gate.querySelectorAll("[data-qp]").forEach((b) => (b.onclick = () => qset(b.dataset.qp, 1)));
   gate.querySelectorAll("[data-qm]").forEach((b) => (b.onclick = () => qset(b.dataset.qm, -1)));
   $("#es-add").onclick = () => espaceSymbole(null, () => espaceSuivi(jour));
@@ -618,7 +617,7 @@ function espaceVue(mode, dec) {
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Vue d'ensemble</h1>
     <div class="seg"><button class="${sem ? "on" : ""}" data-m="semaine">Semaine</button><button class="${sem ? "" : "on"}" data-m="mois">Mois</button></div>
     <div class="datebar" style="justify-content:space-between"><button id="v-p">‹</button><b>${titre}</b><button id="v-n" ${dec >= 0 ? "disabled" : ""}>›</button></div>
-    ${E.symboles.length ? `<div class="card">${E.symboles.map((x) => `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><b>${nb(x.id)} j${E.quant && espK === "esp" ? " · " + js.reduce((a, j) => a + ((E.qte && E.qte[j] && E.qte[j][x.id]) || 0), 0) + " au total" : ""}</b></div>`).join("")}</div>${espK === "esp" ? espaceProgres() : ""}<p class="note">Un simple compte de jours, pour garder une trace. Pas de comparaison, pas de note.</p>` : `<p class="vide">Aucun symbole pour l'instant.</p>`}<div class="grow"></div>`);
+    ${E.symboles.length ? `<div class="card">${E.symboles.map((x) => `<div class="row"><span class="label"><span class="ltx" style="display:flex;gap:10px;align-items:center">${ico(x.ic, 18)}${esc(x.nom)}</span></span><b>${nb(x.id)} j${E.quant && espK === "esp" ? " · " + js.reduce((a, j) => a + doseDe(E, j, x.id), 0) + " au total" : ""}</b></div>`).join("")}</div>${espK === "esp" ? espaceProgres() : ""}<p class="note">Un simple compte de jours, pour garder une trace. Pas de comparaison, pas de note.</p>` : `<p class="vide">Aucun symbole pour l'instant.</p>`}<div class="grow"></div>`);
   $("#b-back").onclick = espaceHome;
   gate.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => espaceVue(b.dataset.m, 0)));
   $("#v-p").onclick = () => espaceVue(mode, dec - 1); $("#v-n").onclick = () => espaceVue(mode, dec + 1);
@@ -861,9 +860,9 @@ const ETAPES = [
   { ic: "clock", t: "En attente", p: "Une chose à faire un jour, sans date ? Garde-la dans « En attente ». Quand tu en as envie, tu la places aujourd'hui, demain ou à une date choisie. Tu peux aussi y mettre une action déjà créée." },
   { ic: "check", t: "Cocher, ou laisser tomber", p: "Coche quand c'est fait. Une action qui ne te parle plus ? Retire-la avec la croix, sans culpabiliser. Chaque petit pas compte." },
   { ic: "moon", t: "Préparer demain", p: "Le soir, la carte « Préparer demain » t'invite à poser une ou deux choses pour le lendemain. Ça allège la tête." },
-  { ic: "pen", t: "Moments qui comptent et mur", p: "Note un bon moment, avec photos (jusqu'à 4), un son, un lien et des étiquettes. Le Mur les réunit, filtrables par type et par étiquette, avec un diaporama plein écran." },
-  { ic: "moon", t: "Bilan et Journal", p: "Le Bilan montre ce que tu as fait sur une semaine ou un mois : touche une case pour revoir la liste. Le Journal garde quelques lignes par jour, quand tu en as envie. Aucun score, aucune comparaison." },
-  { ic: "sliders", t: "Thèmes et volets facultatifs", p: "Six thèmes, dont un qui suit l'heure du jour. Dans Réglages, tu peux aussi afficher des volets facultatifs (addiction, sexualité) : suivi à ta façon, questionnaires, numéros d'aide. Désactivés par défaut." },
+  { ic: "pen", t: "Moments qui comptent et mur", p: "Écris un bon moment puis touche la coche, ou touche « Ajouter une photo, un son ou un fichier » : jusqu'à 4 photos, un son enregistré ou un fichier audio, un lien, des étiquettes. Le Mur les réunit, avec filtres et diaporama." },
+  { ic: "moon", t: "Bilan et Journal", p: "Le Bilan montre ta semaine ou ton mois. Avec le volet addiction, un onglet « Addiction » montre tes prises et tes jours sans. Le Journal garde quelques lignes par jour. Aucun score." },
+  { ic: "sliders", t: "Thèmes et volets facultatifs", p: "Six thèmes. Dans Réglages, les volets addiction et sexualité, désactivés par défaut. Pour l'addiction, « Options » peut afficher « Mon suivi » sur Mon jour : un + à chaque prise." },
   { ic: "lock", t: "Tout reste chez toi", p: "Tes données sont chiffrées sur ton téléphone. Un code (ou Face ID) protège l'ouverture, et la sauvegarde se fait dans Réglages. Garde bien ta clé de récupération." }
 ];
 function visite(i = 0) {
@@ -990,7 +989,7 @@ function visionneuse(photos, debut) {
 }
 function momentScreen(id) {
   const ex = id ? D.moments.find((x) => x.id === id) : null; if (id && !ex) return;
-  const E = { text: ex ? ex.text : "", photos: ex ? [...(ex.photos || [])] : [], lien: ex ? ex.lien || "" : "", audio: ex ? ex.audio || "" : "", tags: ex ? [...(ex.tags || [])] : [] };
+  const E = { text: ex ? ex.text : "", photos: ex ? [...(ex.photos || [])] : [], lien: ex ? ex.lien || "" : "", audio: ex ? ex.audio || "" : "", audioNom: ex ? ex.audioNom || "" : "", tags: ex ? [...(ex.tags || [])] : [] };
   let msg = "", rec = false;
   const sync = () => { if ($("#tx-m")) { E.text = $("#tx-m").value; E.lien = $("#li-m").value; } };
   const rend = () => {
@@ -998,7 +997,7 @@ function momentScreen(id) {
     show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>${ex ? "Ce moment" : "Nouveau moment"}</h1>
       <textarea class="field" id="tx-m" rows="3" placeholder="Quelques mots…" style="resize:vertical">${esc(E.text)}</textarea>
       <h2>Photos</h2><div class="phgrid">${E.photos.map((p, k) => `<div class="ph"><img src="${p}" alt=""><button data-ph="${k}" aria-label="Retirer la photo">${ico("x", 14)}</button></div>`).join("")}${E.photos.length < 4 ? `<label class="ph add" aria-label="Ajouter une photo">${ico("image", 24)}<input type="file" id="in-ph" accept="image/*" multiple hidden></label>` : ""}</div>
-      <h2>Son</h2>${E.audio ? `<audio controls src="${E.audio}" style="width:100%"></audio><button class="link" id="au-del" style="text-align:left;padding:6px 0">Retirer le son</button>` : window.MediaRecorder && navigator.mediaDevices ? `<button class="btn ghost" id="au-rec">${ico(rec ? "stop" : "mic", 20)} ${rec ? "Arrêter l'enregistrement" : "Enregistrer un son"}</button>` : `<p class="note">L'enregistrement n'est pas disponible sur cet appareil.</p>`}
+      <h2>Son</h2>${E.audio ? `${E.audioNom ? `<p class="note" style="margin:0 0 6px">${esc(E.audioNom)}</p>` : ""}<audio controls src="${E.audio}" style="width:100%"></audio><button class="link" id="au-del" style="text-align:left;padding:6px 0">Retirer le son</button>` : `${window.MediaRecorder && navigator.mediaDevices ? `<button class="btn ghost" id="au-rec">${ico(rec ? "stop" : "mic", 20)} ${rec ? "Arrêter l'enregistrement" : "Enregistrer un son"}</button>` : ""}<label class="btn ghost filebtn">${ico("note", 20)} Choisir un fichier audio<input type="file" id="in-au" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden></label>`}
       <h2>Lien (musique…)</h2><input class="field" id="li-m" type="url" inputmode="url" placeholder="Colle un lien Spotify, YouTube…" value="${esc(E.lien)}" autocomplete="off" style="margin-top:0">
       <h2>Étiquettes</h2>${pickerTags(E.tags)}
       ${msg ? `<p class="note" style="color:#C0563B">${msg}</p>` : ""}
@@ -1010,7 +1009,15 @@ function momentScreen(id) {
       for (const f of [...inp.files].slice(0, 4 - E.photos.length)) { try { E.photos.push(await reduirePhoto(f)); } catch (e) { msg = "Cette photo n'a pas pu être lue."; } }
       rend();
     };
-    if ($("#au-del")) $("#au-del").onclick = () => { E.audio = ""; rend(); };
+    if ($("#au-del")) $("#au-del").onclick = () => { E.audio = ""; E.audioNom = ""; rend(); };
+    const fa = $("#in-au"); if (fa) fa.onchange = async () => {
+      sync(); msg = ""; const f = fa.files[0]; if (!f) return;
+      const ext = (f.name.split(".").pop() || "").toLowerCase(), types = { m4a: "audio/mp4", mp3: "audio/mpeg", wav: "audio/wav", aac: "audio/aac" };
+      if (!(f.type.startsWith("audio/") || types[ext])) msg = "Ce fichier n'est pas un son.";
+      else if (f.size > 8 * 1024 * 1024) msg = "Ce fichier est trop lourd : 8 Mo maximum.";
+      else { try { E.audio = await lireDataUrl(f.type.startsWith("audio/") ? f : new Blob([f], { type: types[ext] })); E.audioNom = f.name; } catch { msg = "Ce fichier n'a pas pu être lu."; } }
+      rend();
+    };
     if ($("#au-rec")) $("#au-rec").onclick = rec ? stopRec : startRec;
     bindTags(E.tags, rend, () => { sync(); etiquetteForm(null, (nid) => { if (nid) E.tags.push(nid); rend(); }); });
     $("#m-ok").onclick = () => {
@@ -1018,7 +1025,7 @@ function momentScreen(id) {
       if (E.lien.trim() && !li) { msg = "Ce lien ne semble pas valide."; rend(); return; }
       if (!E.text.trim() && !E.photos.length && !E.audio && !li) { msg = "Ajoute au moins quelques mots, une photo, un son ou un lien."; rend(); return; }
       const o = ex || { id: newId(), jour: jourVu, t: Date.now() };
-      Object.assign(o, { text: E.text.trim(), photos: E.photos, audio: E.audio, lien: li, tags: E.tags });
+      Object.assign(o, { text: E.text.trim(), photos: E.photos, audio: E.audio, audioNom: E.audio ? E.audioNom : "", lien: li, tags: E.tags });
       if (!ex) D.moments.unshift(o);
       persist(); back();
     };
@@ -1070,8 +1077,31 @@ function mur() {
 }
 
 /* ---------- Bilan et Journal ---------- */
-const bil = { mode: "semaine", ref: null };
+const bil = { mode: "semaine", ref: null, tab: "act" };
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+function bilanSuivi(jours, debut, sem) {
+  const E = D.esp, auj = aujourdhui(), ids = E.symboles.map((x) => x.id);
+  const total = (j) => ids.reduce((a, id) => a + doseDe(E, j, id), 0);
+  const prises = Object.keys(E.jours).filter((j) => j <= auj && total(j) > 0).sort();
+  if (!E.debut) { E.debut = Object.keys(E.jours).sort()[0] || auj; persist(); }
+  const dep = prises[0] && prises[0] < E.debut ? prises[0] : E.debut;
+  const nbJ = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+  const dern = prises[prises.length - 1];
+  const serie = dern && dern >= dep ? nbJ(dern, auj) : Math.max(0, nbJ(dep, auj) + 1);
+  const suivis = jours.filter((j) => j >= dep && j <= auj), sobres = suivis.filter((j) => !total(j)).length;
+  const depuis = Math.max(0, nbJ(dep, auj) + 1), sobresTot = Math.max(0, depuis - prises.filter((j) => j >= dep).length);
+  const prec = []; const n = jours.length;
+  const d0 = sem ? deplacer(ymd(debut), -7) : ymd(new Date(debut.getFullYear(), debut.getMonth() - 1, 1)), d1 = deplacer(ymd(debut), -1);
+  for (let j = d0; j <= d1; j = deplacer(j, 1)) prec.push(j);
+  const lignes = E.symboles.map((x) => ({ x, v: jours.map((j) => doseDe(E, j, x.id)), avant: prec.reduce((a, j) => a + doseDe(E, j, x.id), 0) })).filter((l) => l.v.some(Boolean));
+  const initiales = ["L", "M", "M", "J", "V", "S", "D"];
+  return `<div class="sobre"><b>${serie}</b><span>jour${serie > 1 ? "s" : ""} d'affilée sans consommation</span></div>
+  <div class="bstats deux"><div><b>${sobres}</b><small>jour${sobres > 1 ? "s" : ""} sans sur ${suivis.length} sur cette période</small></div><div><b>${sobresTot}</b><small>jour${sobresTot > 1 ? "s" : ""} sans en tout sur ${depuis}</small></div></div>
+  ${lignes.length ? lignes.map((l) => { const tot = l.v.reduce((a, b) => a + b, 0), max = Math.max(...l.v); return `<h2 style="display:flex;gap:8px;align-items:center">${ico(l.x.ic, 16)}${esc(l.x.nom)}</h2><div class="card conso"><p>${tot} prise${tot > 1 ? "s" : ""} · période d'avant : ${l.avant}</p><div class="cbars" style="gap:${n > 7 ? 2 : 8}px" role="img" aria-label="${esc(l.x.nom)} : ${tot} prises sur la période">${l.v.map((v, i) => `<span><em>${v && n <= 7 ? v : ""}</em><i style="height:${v ? Math.max(8, Math.round((v / max) * 64)) : 2}px" class="${v ? "" : "zero"}"></i><u>${n <= 7 ? initiales[i] : (i % 7 === 0 ? i + 1 : "")}</u></span>`).join("")}</div>${n > 7 ? `<p class="note" style="margin:6px 0 0">Maximum sur un jour : ${max}</p>` : ""}</div>`; }).join("") : `<p class="vide">Aucune consommation notée sur cette période.</p>`}
+  <p class="note" style="margin-top:14px">Un jour sans rien de noté compte comme un jour sans. Suivi depuis le :</p>
+  <input class="field" id="deb-suivi" type="date" max="${auj}" value="${dep}" style="margin-top:6px">
+  <p class="note" style="text-align:center;margin-top:18px">Chaque jour compte. Une reprise n'efface pas le chemin parcouru.</p>`;
+}
 function bilanPage() {
   const auj = aujourdhui(); bil.ref = bil.ref || auj;
   const [y, m, d] = bil.ref.split("-").map(Number), sem = bil.mode === "semaine";
@@ -1091,12 +1121,14 @@ function bilanPage() {
   const fr = (dt, o) => dt.toLocaleDateString("fr-FR", o);
   const titre = sem ? `Du ${fr(debut, { day: "numeric", month: debut.getMonth() === fin.getMonth() ? undefined : "long" })} au ${fr(fin, { day: "numeric", month: "long" })}` : cap(fr(debut, { month: "long", year: "numeric" }));
   bil.p.titre = titre;
+  const onglets = espOn("esp") ? `<div class="seg" style="margin-top:12px"><button class="${bil.tab !== "esp" ? "on" : ""}" data-bf="tab" data-v="act"><span>Activités</span></button><button class="${bil.tab === "esp" ? "on" : ""}" data-bf="tab" data-v="esp"><span>Addiction</span></button></div>` : "";
+  const periode = `<div class="seg" style="margin-top:12px"><button class="${sem ? "on" : ""}" data-bf="mode" data-v="semaine"><span>Semaine</span></button><button class="${!sem ? "on" : ""}" data-bf="mode" data-v="mois"><span>Mois</span></button></div>
+  <div class="datebar" style="margin-top:14px"><button data-bf="prec" aria-label="Période précédente">‹</button><p class="date" style="text-align:center;color:var(--ink);font-weight:500">${titre}</p><button data-bf="suiv" aria-label="Période suivante" ${j1 >= auj ? "disabled" : ""}>›</button></div>`;
+  if (bil.tab === "esp" && espOn("esp")) return `<h1>Mon bilan</h1>${onglets}${periode}${bilanSuivi(jours, debut, sem)}`;
   const quand = courant ? (sem ? "cette semaine" : "ce mois-ci") : "sur cette période";
   const phrase = n ? `Tu as fait <b>${n}</b> petite${n > 1 ? "s" : ""} chose${n > 1 ? "s" : ""} ${quand}.` : `Aucune action cochée ${quand}, et ce n'est pas grave. Chaque petit pas compte.`;
   const initiales = ["L", "M", "M", "J", "V", "S", "D"];
-  return `<h1>Mon bilan</h1>
-  <div class="seg" style="margin-top:12px"><button class="${sem ? "on" : ""}" data-bf="mode" data-v="semaine"><span>Semaine</span></button><button class="${!sem ? "on" : ""}" data-bf="mode" data-v="mois"><span>Mois</span></button></div>
-  <div class="datebar" style="margin-top:14px"><button data-bf="prec" aria-label="Période précédente">‹</button><p class="date" style="text-align:center;color:var(--ink);font-weight:500">${titre}</p><button data-bf="suiv" aria-label="Période suivante" ${j1 >= auj ? "disabled" : ""}>›</button></div>
+  return `<h1>Mon bilan</h1>${onglets}${periode}
   <div class="bphrase">${phrase}</div>
   <div class="bstats"><button data-bl="actions"><b>${n}</b><small>action${n > 1 ? "s" : ""} faite${n > 1 ? "s" : ""} sur ${actifs} jour${actifs > 1 ? "s" : ""}</small></button><button data-bl="moments"><b>${moments.length}</b><small>moment${moments.length > 1 ? "s" : ""} qui compte${moments.length > 1 ? "nt" : ""}${photos ? ` · ${photos} photo${photos > 1 ? "s" : ""}` : ""}</small></button><button data-bl="journal"><b>${ecrits}</b><small>jour${ecrits > 1 ? "s" : ""} écrit${ecrits > 1 ? "s" : ""} dans le journal</small></button></div>
   <p class="note" style="margin:8px 2px 0">Touche une case pour revoir la liste.</p>
@@ -1163,6 +1195,20 @@ function ligne(i) {
   return `<div class="row ${i.done ? "done" : ""}"><button class="check" data-t="${i.id}" aria-label="Fait">${i.done ? ico("check", 16, 2.4) : ""}</button><span class="label" data-e="${i.id}"><span class="ltx">${esc(i.text)}</span>${c || tg ? `<span class="lsub">${c ? `<span class="cat">${ico(c.ic, 13)}${esc(c.nom)}</span>` : ""}${tg}</span>` : ""}</span><button class="x" data-d="${i.id}" aria-label="Retirer">${ico("x", 18)}</button></div>`;
 }
 const PROMPTS = ["Qu'est-ce qui t'a plu aujourd'hui ?", "Qu'est-ce qui t'a fait vibrer ?", "Un petit bonheur du jour ?", "Qui t'a fait sourire ?"];
+const doseDe = (E, j, id) => (E.qte && E.qte[j] && E.qte[j][id]) || ((E.jours[j] || []).includes(id) ? 1 : 0);
+function fixerDose(E, j, id, n) {
+  n = Math.max(0, n); E.qte = E.qte || {};
+  const q = (E.qte[j] = E.qte[j] || {}), l = (E.jours[j] = E.jours[j] || []), i = l.indexOf(id);
+  if (n) { q[id] = n; if (i < 0) l.push(id); } else { delete q[id]; if (i >= 0) l.splice(i, 1); }
+  if (!l.length) delete E.jours[j]; if (!Object.keys(q).length) delete E.qte[j];
+  persist();
+}
+function suiviCarte(futur) {
+  if (futur || !espOn("esp") || !D.esp.home) return "";
+  const E = D.esp;
+  return `<h2>Mon suivi</h2>${E.symboles.length ? `<div class="card">${E.symboles.map((x) => { const n = doseDe(E, jourVu, x.id); return `<div class="dose"><span class="dn">${ico(x.ic, 20)}${esc(x.nom)}</span>${n ? `<button data-dq="-1:${x.id}" aria-label="Retirer une dose">−</button>` : ""}<b>${n || ""}</b><button class="plus" data-dq="1:${x.id}" aria-label="Ajouter une dose">+</button></div>`; }).join("")}</div>` : ""}
+  <button class="link" data-a="suivi-open" style="text-align:left;padding:6px 0 0">${E.symboles.length ? "Modifier ou voir plus" : "Choisir ce que je veux suivre"}</button>`;
+}
 function jour() {
   const auj = jourVu === aujourdhui(), futur = jourVu > aujourdhui(), demain = deplacer(aujourdhui(), 1);
   const nDemain = D.items.filter((i) => (i.jour || "") === demain && !i.prive).length;
@@ -1175,7 +1221,6 @@ function jour() {
   <div class="hero"><div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date"><button class="calbtn" data-a="cal" aria-label="Ouvrir le calendrier">${ico("cal", 18)}<span>${date.charAt(0).toUpperCase() + date.slice(1)}</span></button></p><button data-nav="1" aria-label="Jour suivant">›</button></div>
   <div class="hrow"><h1>${auj ? bonjour() : futur ? (jourVu === demain ? "Demain" : "À prévoir") : "Ce jour-là"}</h1>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div></div>
   ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
-  ${auj && espOn("esp") && D.esp.home ? `<button class="demain" data-a="vopen:esp"><span class="ico">${ico(D.esp.ic || "leaf", 22)}</span><span class="tx"><b>Mon suivi</b><small>Prendre un moment pour noter</small></span></button>` : ""}
   ${auj ? `<button class="demain" data-a="attente"><span class="ico">${ico("clock", 22)}</span><span class="tx"><b>En attente</b><small>${attList().length ? attList().length + " chose" + (attList().length > 1 ? "s" : "") + " en réserve" : "Ce que tu gardes pour plus tard"}</small></span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer quand tu veux.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
@@ -1183,7 +1228,9 @@ function jour() {
   <button class="btn addbig" data-a="ajout">${ico("plus", 20, 2)} ${reste.length || faits.length ? "Ajouter une autre action" : "Ajouter une action"}</button>
   ${note ? `<h2>Ce jour-là, en quelques mots</h2><div class="card"><div class="moment" style="white-space:pre-line">${esc(note)}</div></div>` : ""}
   ${!futur ? `<h2>Moments qui comptent</h2>${(() => { const ml = D.moments.filter((m) => m.jour === jourVu); return ml.length ? `<div class="card">${ml.map((m) => `<div class="moment">${m.photos && m.photos.length ? `<img class="mth" src="${m.photos[0]}" alt="">` : ""}<span class="mt">${esc(m.text || (m.audio ? "Un son" : m.lien ? "Un lien" : "Une photo"))}${m.audio && m.text ? ` ${ico("mic", 13)}` : ""}${m.lien && m.text ? ` ${ico("link", 13)}` : ""}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("")}</div>` : `<button class="momprompt" data-a="souvenir"><b>${auj ? PROMPTS[new Date().getDate() % PROMPTS.length] : "Un bon moment de ce jour-là ?"}</b><small>Un mot, une photo, un son, une musique…</small></button>`; })()}
-  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Écris-le ici…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button type="button" class="ghost" data-a="souvenir" aria-label="Ajouter une photo, un son ou un lien">${ico("image", 22)}</button><button class="ghost" aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>` : ""}`;
+  <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Écris-le ici…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button class="ghost" aria-label="Enregistrer ces mots">${ico("check", 22, 2)}</button></form>
+  <button class="btn ghost momplus" data-a="souvenir">${ico("image", 20)} Ajouter une photo, un son ou un fichier</button>` : ""}
+  ${suiviCarte(futur)}`;
 }
 function reglages() {
   const cur = document.body.dataset.theme, s = V.settings(), pin = V.hasPin();
@@ -1235,6 +1282,7 @@ async function action(a) {
   } else if (a === "ajout") { ajoutScreen(); return;
   } else if (a === "cal") { calMois = null; calendrier(); return;
   } else if (a === "souvenir") { momentScreen(null); return;
+  } else if (a === "suivi-open") { espK = "esp"; espaceSuivi(jourVu); return;
   } else if (a === "etiq") { etiquettes(); return;
   } else if (a === "pil") { piliersScreen(); return;
   } else if (a === "attente") { attenteScreen(); return;
@@ -1280,7 +1328,8 @@ app.addEventListener("click", (e) => {
   const bf = e.target.closest("[data-bf]");
   if (bf) {
     const k = bf.dataset.bf, [y, m, d] = (bil.ref || aujourdhui()).split("-").map(Number);
-    if (k === "mode") { bil.mode = bf.dataset.v; bil.ref = aujourdhui(); }
+    if (k === "tab") bil.tab = bf.dataset.v;
+    else if (k === "mode") { bil.mode = bf.dataset.v; bil.ref = aujourdhui(); }
     else { const sens = k === "prec" ? -1 : 1; bil.ref = ymd(bil.mode === "semaine" ? new Date(y, m - 1, d + 7 * sens) : new Date(y, m - 1 + sens, 1)); }
     render(); window.scrollTo(0, 0); return;
   }
@@ -1288,6 +1337,8 @@ app.addEventListener("click", (e) => {
   if (bl) { bilanListe(bl.dataset.bl); return; }
   const jo = e.target.closest("[data-jo]");
   if (jo) { if (jo.dataset.jo === "pick") choixJourJournal(); else journalScreen(jo.dataset.jo); return; }
+  const dq = e.target.closest("[data-dq]");
+  if (dq) { const [d, id] = dq.dataset.dq.split(":"); fixerDose(D.esp, jourVu, id, doseDe(D.esp, jourVu, id) + Number(d)); render(); return; }
   const mf = e.target.closest("[data-mf]");
   if (mf) { const v = mf.dataset.v; if (mf.dataset.mf === "tag") murF.tag = murF.tag === v ? null : v; else murF.type = v || null; render(); return; }
   const ed = e.target.closest("[data-e]");
@@ -1304,12 +1355,13 @@ app.addEventListener("click", (e) => {
   else if (th) { setTheme(th.dataset.themeId); render(); }
   else if (a) action(a.dataset.a);
 });
-app.addEventListener("change", async (e) => { if (e.target.dataset.a === "auto") await V.setSetting("autoLock", e.target.value); });
+app.addEventListener("change", async (e) => { if (e.target.id === "deb-suivi" && e.target.value) { D.esp.debut = e.target.value; persist(); render(); return; } if (e.target.dataset.a === "auto") await V.setSetting("autoLock", e.target.value); });
 app.addEventListener("submit", (e) => {
   e.preventDefault();
   const add = e.target.id === "f-add", inp = add ? $("#in-add") : $("#in-mom"), v = inp.value.trim();
   if (v && add) { inp.value = ""; saisie(v, false); return; }
-  if (v) { D.moments.unshift({ id: newId(), text: v, jour: jourVu, t: Date.now() }); persist(); }
+  if (!v) { if (!add) momentScreen(null); return; }
+  D.moments.unshift({ id: newId(), text: v, jour: jourVu, t: Date.now() }); persist();
   render(); if (document.activeElement) document.activeElement.blur(); window.scrollTo(0, document.body.scrollHeight);
 });
 $("#tabs").addEventListener("click", (e) => {
