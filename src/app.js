@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261223-0951-dc174f83";
+const VERSION = "20261223-1728-1fdfcdb1";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -300,7 +300,7 @@ async function verrou() {
   }
   hideGate(); ouvrir();
 }
-function ouvrir() { view = "jour"; jourVu = aujourdhui(); syncPiliers(); migrerCats(); reporterNonFaits(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
+function ouvrir() { view = "jour"; jourVu = aujourdhui(); syncPiliers(); migrerCats(); reporterNonFaits(); nettoyerAttente(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (!V.exists() || !V.hasPin()) return;
@@ -677,7 +677,28 @@ function reporterNonFaits() {
   if (reste.length) { const ids = new Set(reste.map((i) => i.id)); D.items = D.items.filter((i) => !ids.has(i.id)); D.reportN = (D.reportN || 0) + reste.length; }
   D.report = auj; persist(); return reste.length > 0;
 }
+// Une seule ligne par chose en attente. Les copies (ou les choses faites depuis) sont mises de côté dans D.doublons, pas détruites.
+const cleTexte = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() || (t || "").trim();
+function nettoyerAttente() {
+  const L = attList(); if (!L.length) return 0;
+  const garde = new Map(), retires = [];
+  const fait = {}; D.items.forEach((i) => { const k = cleTexte(i.text), j = i.jour || aujourdhui(); if ((i.done || j >= aujourdhui()) && (!fait[k] || j > fait[k])) fait[k] = j; });
+  for (const i of L) {
+    const k = cleTexte(i.text);
+    if (i.depuis && fait[k] && fait[k] >= i.depuis) { retires.push(i); continue; }
+    const g = garde.get(k);
+    if (!g) { garde.set(k, i); continue; }
+    const tags = [...new Set([...(g.tags || []), ...(i.tags || [])])];
+    if ((i.depuis || "") > (g.depuis || "")) { retires.push(g); garde.set(k, i); i.tags = tags; } else { retires.push(i); g.tags = tags; }
+  }
+  if (!retires.length) return 0;
+  D.attente = L.filter((i) => !retires.includes(i));
+  D.doublons = [...(D.doublons || []), ...retires];
+  if (D.reportN) D.reportN = Math.min(D.reportN, D.attente.length);
+  persist(); return retires.length;
+}
 function attenteScreen() {
+  nettoyerAttente();
   if (D.reportN) { delete D.reportN; persist(); }
   const L = attList(), pil = (i) => (catDe(i.cat) ? catDe(i.cat) : null);
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>En attente</h1>
@@ -1432,7 +1453,7 @@ $("#tabs").addEventListener("click", (e) => {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     verifierVersion();
-    if (D && gate.hidden && D.report !== aujourdhui()) { reporterNonFaits(); jourVu = aujourdhui(); render(); }
+    if (D && gate.hidden && D.report !== aujourdhui()) { reporterNonFaits(); nettoyerAttente(); jourVu = aujourdhui(); render(); }
   });
   window.addEventListener("pageshow", verifierVersion);
   setTimeout(verifierVersion, 4000);
