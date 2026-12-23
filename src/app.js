@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261223-0944-c913bb13";
+const VERSION = "20261223-0951-dc174f83";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -466,13 +466,13 @@ function espaceHome() {
     <p>Rien n'est jugé ici. C'est pour toi.</p>
     <div class="card">
       <button class="setrow" data-es="suivi"><span>Suivi du jour<br><small>Tes symboles, jour par jour</small></span><span>›</span></button>
-      <button class="setrow" data-es="hist"><span>Vue d'ensemble<br><small>Semaine ou mois, sans score</small></span><span>›</span></button>
-      ${espK === "esp" ? `<button class="setrow" data-es="opts"><span>Options<br><small>Page principale, quantités, objectif</small></span><span>›</span></button>` : ""}
+      <button class="setrow" data-es="hist"><span>${espK === "sex" ? "Mes moments<br><small>Mois par mois, sans courbe ni score</small>" : "Vue d'ensemble<br><small>Semaine ou mois, sans score</small>"}</span><span>›</span></button>
+      <button class="setrow" data-es="opts"><span>Options<br><small>${espK === "esp" ? "Page principale, quantités, objectif" : "Afficher sur la page principale"}</small></span><span>›</span></button>
       <button class="setrow" data-es="aide"><span>Repères et aide<br><small>Repères officiels, numéros gratuits</small></span><span>›</span></button>
     </div><div class="grow"></div>`);
   $("#b-back").onclick = back;
   gate.querySelector("[data-es=suivi]").onclick = () => espaceSuivi(aujourdhui());
-  gate.querySelector("[data-es=hist]").onclick = () => espaceVue("semaine", 0);
+  gate.querySelector("[data-es=hist]").onclick = () => (espK === "sex" ? libidoVue(0) : espaceVue("semaine", 0));
   if (gate.querySelector("[data-es=opts]")) gate.querySelector("[data-es=opts]").onclick = espaceOptions;
   gate.querySelector("[data-es=aide]").onclick = espaceAide;
 }
@@ -480,15 +480,15 @@ function espaceOptions() {
   const E = espD();
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Options</h1>
     <div class="card">
-      <button class="setrow" id="op-home"><span>Afficher sur la page principale<br><small>Sur Mon jour, sous les moments : un + à chaque prise</small></span><span>${E.home ? "Oui" : "Non"}</span></button>
-      <button class="setrow" id="op-q"><span>Suivre des quantités<br><small>Un compteur + / − en plus de « oui »</small></span><span>${E.quant ? "Oui" : "Non"}</span></button>
-      <button class="setrow" id="op-o"><span>Se fixer un objectif<br><small>${(E.obj || []).length ? (E.obj.length + " objectif" + (E.obj.length > 1 ? "s" : "")) : "Jours sans par semaine, maximum"}</small></span><span>›</span></button>
+      <button class="setrow" id="op-home"><span>Afficher sur la page principale<br><small>${espK === "esp" ? "Sur Mon jour, sous les moments : un + à chaque prise" : "Une rubrique « Ma libido » sur Mon jour, avec un +"}</small></span><span>${E.home ? "Oui" : "Non"}</span></button>
+      ${espK === "esp" ? `<button class="setrow" id="op-q"><span>Suivre des quantités<br><small>Un compteur + / − en plus de « oui »</small></span><span>${E.quant ? "Oui" : "Non"}</span></button>
+      <button class="setrow" id="op-o"><span>Se fixer un objectif<br><small>${(E.obj || []).length ? (E.obj.length + " objectif" + (E.obj.length > 1 ? "s" : "")) : "Jours sans par semaine, maximum"}</small></span><span>›</span></button>` : ""}
     </div>
     <p class="note">Pas de notification, pas de score. Tu peux tout désactiver quand tu veux.</p><div class="grow"></div>`);
   $("#b-back").onclick = espaceHome;
   $("#op-home").onclick = () => { E.home = !E.home; if (E.home) E.quant = true; persist(); espaceOptions(); };
-  $("#op-q").onclick = () => { E.quant = !E.quant; persist(); espaceOptions(); };
-  $("#op-o").onclick = espaceObjectifs;
+  if ($("#op-q")) $("#op-q").onclick = () => { E.quant = !E.quant; persist(); espaceOptions(); };
+  if ($("#op-o")) $("#op-o").onclick = espaceObjectifs;
   gate.querySelectorAll("[data-ei]").forEach((b) => (b.onclick = () => { E.ic = b.dataset.ei; persist(); espaceOptions(); }));
 }
 function espaceObjectifs() {
@@ -855,7 +855,7 @@ const ETAPES = [
   { ic: "moon", t: "Préparer demain", p: "Le soir, la carte « Préparer demain » t'invite à poser une ou deux choses pour le lendemain. Ça allège la tête." },
   { ic: "pen", t: "Moments qui comptent et mur", p: "Écris un bon moment puis touche la coche, ou touche « Ajouter une photo, un son ou un fichier » : jusqu'à 4 photos, un son enregistré ou un fichier audio, un lien, des étiquettes. Le Mur les réunit, avec filtres et diaporama." },
   { ic: "moon", t: "Bilan et Journal", p: "Le Bilan montre ta semaine ou ton mois. Avec le volet addiction, un onglet « Addiction » montre tes prises et tes jours sans. Le Journal garde quelques lignes par jour. Aucun score." },
-  { ic: "sliders", t: "Thèmes et volets facultatifs", p: "Six thèmes. Dans Réglages, les volets addiction et sexualité, désactivés par défaut. Pour l'addiction, « Options » peut afficher « Mon suivi » sur Mon jour : un + à chaque prise." },
+  { ic: "sliders", t: "Thèmes et volets facultatifs", p: "Six thèmes. Dans Réglages, les volets addiction et sexualité, désactivés par défaut. Pour l'addiction, « Options » peut afficher « Mon suivi » sur Mon jour : un + à chaque prise. Côté sexualité, « Ma libido » : noter un moment, et si tu veux, comment c'était." },
   { ic: "lock", t: "Tout reste chez toi", p: "Tes données sont chiffrées sur ton téléphone. Un code (ou Face ID) protège l'ouverture, et la sauvegarde se fait dans Réglages. Garde bien ta clé de récupération." }
 ];
 function visite(i = 0) {
@@ -1202,6 +1202,44 @@ function suiviCarte(futur) {
   return `<h2>Mon suivi</h2>${E.symboles.length ? `<div class="card">${E.symboles.map((x) => { const n = doseDe(E, jourVu, x.id); return `<div class="dose"><span class="dn">${ico(x.ic, 20)}${esc(x.nom)}</span>${n ? `<button data-dq="-1:${x.id}" aria-label="Retirer une dose">−</button>` : ""}<b>${n || ""}</b><button class="plus" data-dq="1:${x.id}" aria-label="Ajouter une dose">+</button></div>`; }).join("")}</div>` : ""}
   <button class="link" data-a="suivi-open" style="text-align:left;padding:6px 0 0">${E.symboles.length ? "Modifier ou voir plus" : "Choisir ce que je veux suivre"}</button>`;
 }
+const RESSENTIS = ["C'était doux", "Ça m'a fait du bien", "Complice", "Intense", "Mitigé"];
+function libidoCarte(futur) {
+  if (futur || !espOn("sex") || !D.sex.home) return "";
+  const E = D.sex, faits = E.symboles.filter((x) => doseDe(E, jourVu, x.id));
+  return `<h2>Ma libido</h2>${faits.length ? `<div class="card">${faits.map((x) => { const n = doseDe(E, jourVu, x.id), r = E.res && E.res[jourVu] && E.res[jourVu][x.id]; return `<button class="libl" data-li="${x.id}">${ico(x.ic, 20)}<span><b>${esc(x.nom)}${n > 1 ? " × " + n : ""}</b>${r ? `<small>${esc(r)}</small>` : ""}</span>${ico("pen", 16)}</button>`; }).join("")}</div>` : ""}
+  <button class="btn ghost momplus" data-a="libido">${ico("plus", 20, 2)} Noter un moment</button>`;
+}
+function libidoChoix(jour) {
+  espK = "sex"; const E = espD();
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Un moment à noter ?</h1>
+    <p>Seulement si tu en as envie.</p>
+    ${E.symboles.length ? `<div class="ptabs wrap">${E.symboles.map((x) => `<button data-lc="${x.id}">${ico(x.ic, 16)} ${esc(x.nom)}</button>`).join("")}</div>` : `<p class="note">Choisis d'abord ce que tu veux pouvoir noter.</p>`}
+    <button class="link" id="li-sug" style="text-align:left;padding:14px 0 0">Ajouter d'autres choix</button><div class="grow"></div>`);
+  $("#b-back").onclick = back;
+  $("#li-sug").onclick = () => espaceSuggestions(() => libidoChoix(jour));
+  gate.querySelectorAll("[data-lc]").forEach((b) => (b.onclick = () => { fixerDose(E, jour, b.dataset.lc, doseDe(E, jour, b.dataset.lc) + 1); libidoRessenti(jour, b.dataset.lc); }));
+}
+function libidoRessenti(jour, id) {
+  const E = D.sex, x = E.symboles.find((y) => y.id === id), cur = E.res && E.res[jour] && E.res[jour][id];
+  show(`<div class="sun"></div><h1>C'est noté</h1><p>${esc(x.nom)}. Un mot sur ce moment ? Tu peux aussi passer.</p>
+    <div class="ptabs wrap" style="justify-content:center">${RESSENTIS.map((r, k) => `<button class="${r === cur ? "on" : ""}" data-rs="${k}">${r}</button>`).join("")}</div>
+    <div class="grow"></div><button class="btn" id="rs-ok">${cur ? "Terminé" : "Passer"}</button><button class="link" id="rs-del">Retirer ce moment</button>`);
+  $("#rs-ok").onclick = back;
+  $("#rs-del").onclick = () => { fixerDose(E, jour, id, doseDe(E, jour, id) - 1); if (!doseDe(E, jour, id) && E.res && E.res[jour]) delete E.res[jour][id]; persist(); back(); };
+  gate.querySelectorAll("[data-rs]").forEach((b) => (b.onclick = () => { E.res = E.res || {}; (E.res[jour] = E.res[jour] || {})[id] = RESSENTIS[+b.dataset.rs]; persist(); back(); }));
+}
+// Vue d'ensemble côté sexualité : des souvenirs, pas de courbe ni de jours « sans ».
+function libidoVue(dec) {
+  const E = espD(), d = new Date(), t = new Date(d.getFullYear(), d.getMonth() + dec, 1), mois = ymd(t).slice(0, 7);
+  const jours = Object.keys(E.jours).filter((j) => j.startsWith(mois)).sort().reverse();
+  const bien = jours.reduce((a, j) => a + Object.values((E.res && E.res[j]) || {}).filter((r) => r !== "Mitigé").length, 0);
+  show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>Mes moments</h1>
+    <div class="datebar"><button id="v-p" aria-label="Mois précédent">‹</button><p class="date" style="text-align:center;color:var(--ink);font-weight:500">${cap(t.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }))}</p><button id="v-n" aria-label="Mois suivant" ${dec >= 0 ? "disabled" : ""}>›</button></div>
+    ${bien ? `<p class="bphrase">${bien} moment${bien > 1 ? "s" : ""} qui t'${bien > 1 ? "ont" : "a"} fait du bien.</p>` : ""}
+    ${jours.length ? `<div class="card">${jours.map((j) => `<div class="libj"><small>${cap(new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }))}</small>${E.jours[j].map((id) => { const x = E.symboles.find((y) => y.id === id); if (!x) return ""; const n = doseDe(E, j, id), r = E.res && E.res[j] && E.res[j][id]; return `<div>${ico(x.ic, 16)} ${esc(x.nom)}${n > 1 ? " × " + n : ""}${r ? ` <span>· ${esc(r)}</span>` : ""}</div>`; }).join("")}</div>`).join("")}</div>` : `<p class="vide">Rien de noté ce mois-ci, et c'est très bien aussi.</p>`}<div class="grow"></div>`);
+  $("#b-back").onclick = espaceHome;
+  $("#v-p").onclick = () => libidoVue(dec - 1); $("#v-n").onclick = () => libidoVue(dec + 1);
+}
 function jour() {
   const auj = jourVu === aujourdhui(), futur = jourVu > aujourdhui(), demain = deplacer(aujourdhui(), 1);
   const nDemain = D.items.filter((i) => (i.jour || "") === demain && !i.prive).length;
@@ -1224,7 +1262,8 @@ function jour() {
   ${!futur ? `<h2>Moments qui comptent</h2>${(() => { const ml = D.moments.filter((m) => m.jour === jourVu); return ml.length ? `<div class="card">${ml.map((m) => `<div class="moment">${m.photos && m.photos.length ? `<img class="mth" src="${m.photos[0]}" alt="">` : ""}<span class="mt">${esc(m.text || (m.audio ? "Un son" : m.lien ? "Un lien" : "Une photo"))}${m.audio && m.text ? ` ${ico("mic", 13)}` : ""}${m.lien && m.text ? ` ${ico("link", 13)}` : ""}</span><button class="x" data-m="${m.id}" aria-label="Modifier ou supprimer" style="opacity:.7">${ico("pen", 17)}</button></div>`).join("")}</div>` : `<button class="momprompt" data-a="souvenir"><b>${auj ? PROMPTS[new Date().getDate() % PROMPTS.length] : "Un bon moment de ce jour-là ?"}</b><small>Un mot, une photo, un son, une musique…</small></button>`; })()}
   <form class="add" id="f-mom"><input id="in-mom" placeholder="${auj ? "Écris-le ici…" : "Un bon moment de ce jour-là…"}" autocomplete="off"><button class="ghost" aria-label="Enregistrer ces mots">${ico("check", 22, 2)}</button></form>
   <button class="btn ghost momplus" data-a="souvenir">${ico("image", 20)} Ajouter une photo, un son ou un fichier</button>` : ""}
-  ${suiviCarte(futur)}`;
+  ${suiviCarte(futur)}
+  ${libidoCarte(futur)}`;
 }
 function reglages() {
   const cur = document.body.dataset.theme, s = V.settings(), pin = V.hasPin();
@@ -1276,6 +1315,7 @@ async function action(a) {
   } else if (a === "ajout") { ajoutScreen(); return;
   } else if (a === "cal") { calMois = null; calendrier(); return;
   } else if (a === "souvenir") { momentScreen(null); return;
+  } else if (a === "libido") { libidoChoix(jourVu); return;
   } else if (a === "suivi-open") { espK = "esp"; espaceSuivi(jourVu); return;
   } else if (a === "etiq") { etiquettes(); return;
   } else if (a === "pil") { piliersScreen(); return;
@@ -1333,6 +1373,8 @@ app.addEventListener("click", (e) => {
   if (jo) { if (jo.dataset.jo === "pick") choixJourJournal(); else journalScreen(jo.dataset.jo); return; }
   const dq = e.target.closest("[data-dq]");
   if (dq) { const [d, id] = dq.dataset.dq.split(":"); fixerDose(D.esp, jourVu, id, doseDe(D.esp, jourVu, id) + Number(d)); render(); return; }
+  const li = e.target.closest("[data-li]");
+  if (li) { espK = "sex"; libidoRessenti(jourVu, li.dataset.li); return; }
   const mf = e.target.closest("[data-mf]");
   if (mf) { const v = mf.dataset.v; if (mf.dataset.mf === "tag") murF.tag = murF.tag === v ? null : v; else murF.type = v || null; render(); return; }
   const ed = e.target.closest("[data-e]");
