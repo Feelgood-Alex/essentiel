@@ -355,3 +355,12 @@ a.setrow{text-decoration:none;color:inherit}a.setrow small{text-decoration:none;
 .sobre{text-align:center;margin:18px 0 12px}.sobre b{display:block;font-size:3.2rem;line-height:1;color:var(--accent)}.sobre span{color:var(--muted)}
 .bstats.deux{grid-template-columns:1fr 1fr}
 .conso p{margin:0 0 8px;color:var(--muted)}.cbars{display:flex;align-items:flex-end}.cbars span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100px}.cbars i{display:block;width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:var(--accent)}.cbars i.zero{background:var(--soft)}.cbars em{font-style:normal;font-size:.75rem}.cbars u{text-decoration:none;font-size:.7rem;color:var(--muted);height:1.3em;white-space:nowrap}
+.calchoix{width:auto!important;display:flex;gap:8px;align-items:center;padding:0 18px!important;font:inherit;font-weight:600;border-radius:999px!important}
+.cj:disabled{opacity:.35;cursor:default}
+.vleg{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.85rem;margin:6px 0 10px}.vleg span{width:14px;height:14px;border-radius:5px;margin-left:8px}.vleg span:first-child{margin-left:0}
+.vleg .sn,.vgrille .sn{background:var(--soft)}.vleg .av,.vgrille .av{background:var(--accent);color:var(--on-accent)}
+.vcarte{margin-bottom:12px;padding-top:14px;padding-bottom:14px}.vtete{display:flex;gap:10px;align-items:center}.vtete small{margin-left:auto;color:var(--muted)}
+.vnb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.vnb div{border-radius:14px;padding:10px;text-align:center}.vnb b{display:block;font-size:1.9rem;line-height:1.1}.vnb .sn{background:var(--soft)}.vnb .av{border:1.5px solid var(--line)}
+.vgrille{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;justify-items:center}.vgrille em{font-style:normal;font-size:.7rem;color:var(--muted)}
+.vgrille span{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:.72rem}.vgrille.sem span{width:34px;height:34px;border-radius:50%;font-weight:600}.vgrille .hors{border:1.5px dashed var(--line);color:var(--muted)}
+#es-sug,#es-add{display:flex;gap:8px;align-items:center}#es-sug svg,#es-add svg{flex:none}
