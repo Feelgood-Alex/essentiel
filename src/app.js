@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const app = $("#app"), gate = $("#gate"), cover = $("#cover");
 const V = FGE_VAULT;
-const VERSION = "20261223-0943-f407d190";
+const VERSION = "20261223-0944-c913bb13";
 let view = "jour", D = null, jourVu = null;
 const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const aujourdhui = () => ymd(new Date());
@@ -300,7 +300,7 @@ async function verrou() {
   }
   hideGate(); ouvrir();
 }
-function ouvrir() { view = "jour"; jourVu = aujourdhui(); syncPiliers(); migrerCats(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
+function ouvrir() { view = "jour"; jourVu = aujourdhui(); syncPiliers(); migrerCats(); reporterNonFaits(); document.querySelectorAll("#tabs button").forEach((x, i) => x.classList.toggle("on", i === 0)); render(); }
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
   if (!V.exists() || !V.hasPin()) return;
@@ -669,12 +669,21 @@ function espaceAide() {
 }
 /* ---------- En attente ---------- */
 const attList = () => (D.attente = D.attente || []);
+// Une fois par jour : ce qui était prévu avant aujourd'hui et pas fait passe « En attente ». Rien n'est effacé.
+function reporterNonFaits() {
+  const auj = aujourdhui(); if (!D || D.report === auj) return false;
+  const reste = D.items.filter((i) => !i.done && !i.prive && i.jour && i.jour < auj);
+  reste.forEach((i) => attList().push({ id: i.id, text: i.text, cat: i.cat || classer(i.text), tags: i.tags || [], t: Date.now(), depuis: i.jour }));
+  if (reste.length) { const ids = new Set(reste.map((i) => i.id)); D.items = D.items.filter((i) => !ids.has(i.id)); D.reportN = (D.reportN || 0) + reste.length; }
+  D.report = auj; persist(); return reste.length > 0;
+}
 function attenteScreen() {
+  if (D.reportN) { delete D.reportN; persist(); }
   const L = attList(), pil = (i) => (catDe(i.cat) ? catDe(i.cat) : null);
   show(`<button class="link" id="b-back" style="text-align:left;padding:0 0 10px">‹ Retour</button><h1>En attente</h1>
     <p>Ce qui est noté quelque part, sans date, en attendant le bon moment. Rien ne presse.</p>
     <form class="add" id="f-att" style="margin-top:8px"><input id="in-att" placeholder="Ajouter une chose en attente…" autocomplete="off"><button aria-label="Ajouter">${ico("plus", 22, 2)}</button></form>
-    ${L.length ? `<div class="card" style="margin-top:14px">${[...L].reverse().map((i) => `<button class="row" data-at="${i.id}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="label"><span class="ltx">${esc(i.text)}</span><span class="lsub">${pil(i) ? esc(pil(i).nom) : ""}${tagsHtml(i.tags, 12)}</span></span><span style="color:var(--muted)">›</span></button>`).join("")}</div>` : `<p class="vide">Rien en attente pour l'instant. Tout ce que tu notes ici reste à l'abri jusqu'à ce que tu en aies envie.</p>`}<div class="grow"></div>`);
+    ${L.length ? `<div class="card" style="margin-top:14px">${[...L].reverse().map((i) => `<button class="row" data-at="${i.id}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="label"><span class="ltx">${esc(i.text)}</span><span class="lsub">${pil(i) ? esc(pil(i).nom) : ""}${i.depuis ? ` · prévu le ${new Date(i.depuis + "T12:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` : ""}${tagsHtml(i.tags, 12)}</span></span><span style="color:var(--muted)">›</span></button>`).join("")}</div>` : `<p class="vide">Rien en attente pour l'instant. Tout ce que tu notes ici reste à l'abri jusqu'à ce que tu en aies envie.</p>`}<div class="grow"></div>`);
   $("#b-back").onclick = back;
   $("#f-att").onsubmit = (e) => { e.preventDefault(); const v = $("#in-att").value.trim(); if (!v) return; L.push({ id: newId(), text: v, cat: classer(v), tags: [], t: Date.now() }); persist(); attenteScreen(); };
   gate.querySelectorAll("[data-at]").forEach((b) => (b.onclick = () => attenteItem(b.dataset.at)));
@@ -841,7 +850,7 @@ const ETAPES = [
   { ic: "sun", t: "Ta journée, sur une seule page", p: "Mon jour est ton point de départ. Tu y écris ce que tu veux faire, rien de plus : pas de durée, pas d'énergie à noter. Une seule chose suffit. Le calendrier en haut te laisse revoir ou préparer un autre jour." },
   { ic: "plus", t: "Ajouter une action", p: "Touche « Ajouter une action », puis choisis un pilier ou écris librement. L'appli la range toute seule. Si ce n'est pas le bon pilier, tu le changes en un geste." },
   { ic: "target", t: "Tes piliers, à ta façon", p: "Objectifs, Missions, Plaisir, Société au départ, mais ils sont à toi : dans Réglages > Mes piliers, tu en crées (par exemple « Rééducation de l'épaule »), tu renommes, tu changes le picto." },
-  { ic: "clock", t: "En attente", p: "Une chose à faire un jour, sans date ? Garde-la dans « En attente ». Quand tu en as envie, tu la places aujourd'hui, demain ou à une date choisie. Tu peux aussi y mettre une action déjà créée." },
+  { ic: "clock", t: "En attente", p: "Ce qui était prévu et pas fait passe tout seul « En attente » le lendemain : rien ne se perd. Tu peux aussi y noter une chose sans date, puis la placer aujourd'hui, demain ou plus tard, ou la supprimer." },
   { ic: "check", t: "Cocher, ou laisser tomber", p: "Coche quand c'est fait. Une action qui ne te parle plus ? Retire-la avec la croix, sans culpabiliser. Chaque petit pas compte." },
   { ic: "moon", t: "Préparer demain", p: "Le soir, la carte « Préparer demain » t'invite à poser une ou deux choses pour le lendemain. Ça allège la tête." },
   { ic: "pen", t: "Moments qui comptent et mur", p: "Écris un bon moment puis touche la coche, ou touche « Ajouter une photo, un son ou un fichier » : jusqu'à 4 photos, un son enregistré ou un fichier audio, un lien, des étiquettes. Le Mur les réunit, avec filtres et diaporama." },
@@ -1205,7 +1214,8 @@ function jour() {
   <div class="hero"><div class="datebar"><button data-nav="-1" aria-label="Jour précédent">‹</button><p class="date"><button class="calbtn" data-a="cal" aria-label="Ouvrir le calendrier">${ico("cal", 18)}<span>${date.charAt(0).toUpperCase() + date.slice(1)}</span></button></p><button data-nav="1" aria-label="Jour suivant">›</button></div>
   <div class="hrow"><h1>${auj ? bonjour() : futur ? (jourVu === demain ? "Demain" : "À prévoir") : "Ce jour-là"}</h1>${D.weather ? `<div class="meteo" id="meteo"></div>` : ""}</div></div>
   ${auj ? `<button class="demain ${soir || !nDemain ? "hot" : ""}" data-nav="1"><span class="ico">${ico("moon", 22)}</span><span class="tx"><b>Préparer demain</b><small>${nDemain ? nDemain + " chose" + (nDemain > 1 ? "s" : "") + " prévue" + (nDemain > 1 ? "s" : "") : "Une ou deux petites choses suffisent"}</small></span><span class="go">${ico("go", 20)}</span></button>` : ""}
-  ${auj ? `<button class="demain" data-a="attente"><span class="ico">${ico("clock", 22)}</span><span class="tx"><b>En attente</b><small>${attList().length ? attList().length + " chose" + (attList().length > 1 ? "s" : "") + " en réserve" : "Ce que tu gardes pour plus tard"}</small></span></button>` : ""}
+  ${auj && D.reportN ? `<button class="demain hot" data-a="attente"><span class="ico">${ico("clock", 22)}</span><span class="tx"><b>${D.reportN} chose${D.reportN > 1 ? "s" : ""} gardée${D.reportN > 1 ? "s" : ""} en attente</b><small>Prévu${D.reportN > 1 ? "es" : "e"} avant aujourd'hui. Toucher pour les replacer ou les supprimer.</small></span></button>` : ""}
+  ${auj && !D.reportN ? `<button class="demain" data-a="attente"><span class="ico">${ico("clock", 22)}</span><span class="tx"><b>En attente</b><small>${attList().length ? attList().length + " chose" + (attList().length > 1 ? "s" : "") + " en réserve" : "Ce que tu gardes pour plus tard"}</small></span></button>` : ""}
   ${futur ? `<p class="vide" style="padding:6px 0 0">Une ou deux petites choses suffisent. Tu pourras tout changer quand tu veux.</p>` : ""}${auj ? "" : `<button class="link" data-nav="0" style="text-align:left;padding:4px 0">Revenir à aujourd'hui</button>`}
   ${faits.length && !futur ? `<h2>${auj ? "Déjà fait" : "Fait ce jour-là"}</h2><div class="card">${faits.map(ligne).join("")}</div>` : ""}
   ${reste.length ? `<h2>${auj ? "Prévu aujourd'hui" : futur ? (jourVu === demain ? "Prévu pour demain" : "Prévu ce jour-là") : "Prévu, pas fait"}</h2><div class="card">${reste.map(ligne).join("")}</div>` : ""}
@@ -1377,7 +1387,11 @@ $("#tabs").addEventListener("click", (e) => {
       V.flush().finally(() => location.reload());
     } catch {}
   };
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierVersion(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    verifierVersion();
+    if (D && gate.hidden && D.report !== aujourdhui()) { reporterNonFaits(); jourVu = aujourdhui(); render(); }
+  });
   window.addEventListener("pageshow", verifierVersion);
   setTimeout(verifierVersion, 4000);
   if (!(await V.init())) return accueil();
